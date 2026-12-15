@@ -55,7 +55,7 @@ const ALIAS = {
   'wolves': 'wolverhampton', 'ath madrid': 'atletico', 'ath bilbao': 'athletic', 'sociedad': 'real sociedad',
   'vallecano': 'rayo', 'espanol': 'espanyol', 'inter': 'internazionale', 'paris sg': 'paris saint germain',
   'st etienne': 'saint etienne', 'mgladbach': 'monchengladbach', 'ein frankfurt': 'frankfurt',
-  'fc koln': 'koln', 'bayern munich': 'bayern'
+  'fc koln': 'koln', 'bayern munich': 'bayern', 'rennes': 'rennais'
 };
 
 function emparejar(nombreCsv, equipos) {
