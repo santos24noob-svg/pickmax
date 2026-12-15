@@ -95,7 +95,10 @@ function calcular(filas, equipos, sinPareja) {
       if (gf + gc > 2) t.o25++;
       if (gf > 0 && gc > 0) t.bt++;
       for (const s of STATS) { sumar(t, CLAVES[s][0], num(r[m + s])); sumar(t, CLAVES[s][1], num(r[o + s])); }
-      sumar(t, 't', tarj(r, m)); sumar(t, 'tr', tarj(r, o));
+           sumar(t, 't', tarj(r, m)); sumar(t, 'tr', tarj(r, o));
+      // remates por condición: local (L) o visita (V)
+      sumar(t, m === 'H' ? 'sL' : 'sV', num(r[m + 'S']));
+      sumar(t, m === 'H' ? 'saL' : 'saV', num(r[o + 'S']));
     }
     const c = num(r.HC) + num(r.AC), t = tarj(r, 'H') + tarj(r, 'A');
     if (Number.isFinite(c)) { K.c[0] += c; K.c[1]++; }
@@ -105,9 +108,11 @@ function calcular(filas, equipos, sinPareja) {
   const stats = {};
   for (const [k, t] of Object.entries(T)) {
     const o = { pj: t.pj, o25: Math.round((100 * t.o25) / t.pj), bt: Math.round((100 * t.bt) / t.pj), g: +(t.gf / t.pj).toFixed(2), gc: +(t.ga / t.pj).toFixed(2) };
-    for (const c of ['s', 'sa', 'st', 'sta', 'c', 'ca', 'fa', 'fas', 'of', 'ofr', 't', 'tr']) {
+        for (const c of ['s', 'sa', 'st', 'sta', 'c', 'ca', 'fa', 'fas', 'of', 'ofr', 't', 'tr', 'sL', 'saL', 'sV', 'saV']) {
       if (t.cnt[c]) o[c] = +(t.sum[c] / t.cnt[c]).toFixed(2);
     }
+    if (t.cnt.sL) o.pjL = t.cnt.sL;
+    if (t.cnt.sV) o.pjV = t.cnt.sV;
     stats[k] = o;
   }
   const kpi = { c: K.c[1] ? +(K.c[0] / K.c[1]).toFixed(2) : null, t: K.t[1] ? +(K.t[0] / K.t[1]).toFixed(2) : null };
