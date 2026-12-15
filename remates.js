@@ -1,25 +1,24 @@
-/* PickMax · Remates: dos cuadros (rematan más / reciben más) con GRAL · LOCAL · VISITA */
+/* PickMax · Remates: dos cuadros + tabla general con GRAL · LOCAL · VISITA */
 (function(){
 var $=function(i){return document.getElementById(i)};
 var CODES={'Premier League':'PL',LaLiga:'PD','Serie A':'SA','Ligue 1':'FL1',Bundesliga:'BL1'};
-/* Claves esperadas en datos_ligas.json -> stats[equipo]:
-   GRAL:   s  (remates a favor/PJ)   sa  (remates en contra/PJ)   pj
-   LOCAL:  sL (a favor/PJ de local)  saL (en contra/PJ de local)  pjL
-   VISITA: sV (a favor/PJ de visita) saV (en contra/PJ de visita) pjV  */
 var KEYS={g:['s','sa','pj'],l:['sL','saL','pjL'],v:['sV','saV','pjV']};
 var NAMES={g:'GRAL',l:'LOCAL',v:'VISITA'};
 var mode={a:'g',b:'g'};
+var tmode='g',tsort='a';
 
 var css=document.createElement('style');
 css.textContent=
-'.rt{display:flex;gap:4px}'+
+'.rt{display:flex;gap:4px;flex-wrap:wrap}'+
 '.rt button{font:inherit;font-size:.7rem;font-weight:600;cursor:pointer;background:var(--bg2);color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:3px 9px}'+
 '.rt button.on{color:var(--em);border-color:var(--em);background:rgba(16,217,140,.1)}'+
 '.rbx h3{align-items:flex-start;gap:10px}.rbx h3 small{display:block;color:var(--mut);font-weight:400;font-size:.78rem;margin-top:2px}'+
 '.rr{padding:9px 0}.rr .h{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;margin-bottom:5px}'+
 '.rr .h b{color:var(--em)}.rr .h small{color:var(--mut);font-weight:400;margin-left:6px}'+
 '.rr .bar{height:9px}.rr.red .h b{color:#ef6a6a}.rr.red .bar i{background:#ef6a6a}'+
-'.rn{color:var(--mut);font-size:.82rem;margin:12px 0 0}.rn.empty{padding:14px 0}';
+'.rn{color:var(--mut);font-size:.82rem;margin:12px 0 0}.rn.empty{padding:14px 0}'+
+'.rtab{grid-column:1/-1}.rtab .tw{max-height:none}.rtab table{min-width:420px}'+
+'.rtab td.col{color:var(--am);font-weight:700}.rtab td.col.r{color:#ef6a6a}';
 document.head.appendChild(css);
 
 var tb=$('tbl').closest('.box');
@@ -73,6 +72,40 @@ function box(side,L){
   return '<div class="box rbx"><h3><span>'+title+'<small>'+sub+'</small></span><span class="rt">'+btns+'</span></h3>'+body+'</div>';
 }
 
+/* Tabla general: todos los equipos, de mayor a menor */
+function table(L){
+  var k=KEYS[tmode],S=L&&L.stats?L.stats:{},rows=[];
+  if(L){
+    rows=L.table.map(function(x){
+      var s=S[x.t.n]||{};
+      return{t:x.t,a:s[k[0]],b:s[k[1]],pj:s[k[2]]!=null?s[k[2]]:(tmode==='g'?x.pj:null)};
+    }).filter(function(r){return r.a!=null&&r.b!=null});
+    var f=tsort==='a'?'a':'b';
+    rows.sort(function(p,q){return q[f]-p[f]});
+  }
+  var mb=['g','l','v'].map(function(x){
+    return '<button data-tm="'+x+'"'+(x===tmode?' class="on"':'')+'>'+NAMES[x]+'</button>';
+  }).join('');
+  var sb=[['a','Más remates a favor'],['b','Más remates en contra']].map(function(x){
+    return '<button data-ts="'+x[0]+'"'+(x[0]===tsort?' class="on"':'')+'>'+x[1]+'</button>';
+  }).join('');
+  var body;
+  if(!rows.length){
+    body='<p class="rn empty">'+(tmode==='g'
+      ?'Esta fuente no trae remates para esta liga/temporada.'
+      :'Faltan los remates de '+(tmode==='l'?'local':'visita')+' en datos_ligas.json. Ejecuta actualizar.js.')+'</p>';
+  }else{
+    body='<div class="tw"><table><tr><th>#</th><th>Equipo</th><th>PJ</th><th>Remates a favor</th><th>Remates en contra</th></tr>'+
+      rows.map(function(r,i){
+        return '<tr><td>'+(i+1)+'</td><td>'+team(r.t)+'</td><td>'+(r.pj!=null?r.pj:'-')+'</td>'+
+          '<td class="'+(tsort==='a'?'col':'')+'">'+r.a.toFixed(1)+'</td>'+
+          '<td class="'+(tsort==='b'?'col r':'')+'">'+r.b.toFixed(1)+'</td></tr>';
+      }).join('')+'</table></div>';
+  }
+  return '<div class="box rbx rtab"><h3><span>Remates Totales · promedio por partido<small>Todos los equipos de mayor a menor</small></span><span class="rt">'+mb+'</span></h3>'+
+    '<div class="rt" style="margin-bottom:10px">'+sb+'</div>'+body+'</div>';
+}
+
 function active(){
   var b=document.querySelector('#tabs button.on');
   return !!b&&b.textContent.trim()==='Remates Totales';
@@ -82,12 +115,16 @@ function update(){
   if(!active()){rem.style.display='none';tb.style.display='';return}
   tb.style.display='none';rem.style.display='';
   var L=league();
-  rem.innerHTML=box('a',L)+box('b',L);
+  rem.innerHTML=box('a',L)+box('b',L)+table(L);
 }
 
 rem.addEventListener('click',function(e){
-  var b=e.target.closest('button[data-s]');if(!b)return;
-  mode[b.dataset.s]=b.dataset.m;update();
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s){mode[b.dataset.s]=b.dataset.m}
+  else if(b.dataset.tm){tmode=b.dataset.tm}
+  else if(b.dataset.ts){tsort=b.dataset.ts}
+  else return;
+  update();
 });
 $('tabs').addEventListener('click',function(){setTimeout(update,0)});
 $('chipsL').addEventListener('click',function(){setTimeout(update,50)});
