@@ -102,9 +102,9 @@ details{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 .lm{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}.mt{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;font-size:.88rem}.mt b{color:var(--am)}
 @media(max-width:600px){.kpi8{grid-template-columns:repeat(2,1fr)}.m{grid-template-columns:48px 1fr}.m .s{grid-column:1/-1;justify-content:flex-start}}
 @media(max-width:860px){.hero .wrap,.panel,.photos{grid-template-columns:1fr}nav ul{display:none}.hero{padding-top:36px}}
-#ligas,#faq,#planes{display:none}
-#ligas.open,#faq.open,#planes.open{display:block}
-body.view-sec .hero,body.view-sec #fixture,body.view-sec .about,body.hide-about .about{display:none}
+#fixture,#ligas,#faq,#planes{display:none}
+#fixture.open,#ligas.open,#faq.open,#planes.open{display:block}
+body.view-sec .hero,body.view-sec .about,body.hide-about .about{display:none}
   .hero .wrap{grid-template-columns:1fr;justify-items:center;text-align:center}
 .hero .wrap > div:first-child{max-width:720px}
 .hero .cta,.hero .kpis{justify-content:center}
@@ -195,6 +195,9 @@ html.light .pm-menu{box-shadow:0 16px 40px rgba(14,27,21,.14)}
 .fx-chips span{font-size:.7rem;padding:2px 8px;border-radius:6px;background:rgba(16,217,140,.12);color:var(--em);font-weight:600}
 .fx-chips span.a{background:rgba(245,184,46,.14);color:var(--am)}
 @media(max-width:600px){.fx-row{gap:8px;padding:10px}.fx-tm{font-size:.82rem}.fx-mid{min-width:54px}}
+.lg-flag{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);font-size:.74rem;font-weight:600;color:var(--tx);vertical-align:middle}
+.lg-flag svg{width:16px;height:11px;border-radius:2px;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.lghd{padding-left:14px;border-left:4px solid var(--em);border-radius:4px}
 </style>
 </head>
 <body>
@@ -294,9 +297,9 @@ html.light .pm-menu{box-shadow:0 16px 40px rgba(14,27,21,.14)}
 </div></section>
 
 <section id='ligas'><div class='wrap'><h2>Ligas</h2><p class='sub'>Elige liga y temporada y explora cada mercado: KPIs, tabla con forma reciente, rankings, calendario en hora de Lima y última jornada. <span class='pill' id='srcNote'>Datos de muestra</span></p>
-<div class='lghd'><img id='lgLogo' class='ico-lg' style='width:56px;height:56px;margin-right:14px;padding:4px;border-radius:10px' data-i='PL' onerror='lf(this)' src='https://upload.wikimedia.org/wikipedia/en/thumb/f/f2/Premier_League_Logo.svg/120px-Premier_League_Logo.svg.png' alt='Logo liga'><div><div class='lgn' id='lgName'>Premier League</div><div class='mono'>TEMPORADA <span id='lgSea'>2026/27</span></div><div class='mono dim'>ACTUALIZADO <span id='lgUpd'></span></div></div></div>
+<div class='lghd' id='lgHead'><img id='lgLogo' class='ico-lg' style='width:56px;height:56px;margin-right:14px;padding:4px;border-radius:10px' data-i='PL' onerror='lf(this)' src='https://crests.football-data.org/PL.png' alt='Logo liga'><div><div class='lgn' style='display:flex;align-items:center;gap:10px;flex-wrap:wrap'><span id='lgName'>Premier League</span><span id='lgBadge' class='lg-flag'></span></div><div class='mono'>TEMPORADA <span id='lgSea'>2026/27</span></div><div class='mono dim'>ACTUALIZADO <span id='lgUpd'></span></div></div></div>
 <div class='chipsL' id='chipsL'></div>
-<div class='lgbar'><span class='mono'>TEMPORADA</span><select id='selL' aria-label='Liga'><option data-i='PL' data-url='https://upload.wikimedia.org/wikipedia/en/thumb/f/f2/Premier_League_Logo.svg/120px-Premier_League_Logo.svg.png'>Premier League</option><option data-i='LL' data-url='https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/LaLiga_logo_2023.svg/120px-LaLiga_logo_2023.svg.png'>LaLiga</option><option data-i='SA' data-url='https://upload.wikimedia.org/wikipedia/en/thumb/e/e9/Serie_A_logo_2022.svg/120px-Serie_A_logo_2022.svg.png'>Serie A</option><option data-i='L1' data-url='https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Ligue_1_Uber_Eats.svg/120px-Ligue_1_Uber_Eats.svg.png'>Ligue 1</option><option data-i='BL' data-url='https://upload.wikimedia.org/wikipedia/en/thumb/d/df/Bundesliga_logo_%282017%29.svg/120px-Bundesliga_logo_%282017%29.svg.png'>Bundesliga</option></select><select id='selS' aria-label='Temporada'><option>2026/27</option><option>2025/26</option><option>2024/25</option></select><label class='nv' style='margin:0;padding:8px 14px'>Cargar datos_ligas.json<input type='file' id='fj' accept='.json,application/json' hidden></label><span class='mono' id='fjn'></span></div>
+<div class='lgbar'><span class='mono'>TEMPORADA</span><select id='selL' aria-label='Liga'><option data-i='PL' data-url='https://crests.football-data.org/PL.png'>Premier League</option><option data-i='LL' data-url='https://crests.football-data.org/PD.png'>LaLiga</option><option data-i='SA' data-url='https://crests.football-data.org/SA.png'>Serie A</option><option data-i='L1' data-url='https://crests.football-data.org/FL1.png'>Ligue 1</option><option data-i='BL' data-url='https://crests.football-data.org/BL1.png'>Bundesliga</option></select><select id='selS' aria-label='Temporada'><option>2026/27</option><option>2025/26</option><option>2024/25</option></select><label class='nv' style='margin:0;padding:8px 14px'>Cargar datos_ligas.json<input type='file' id='fj' accept='.json,application/json' hidden></label><span class='mono' id='fjn'></span></div>
 <div class='tabs' id='tabs'><button class='on'>General</button><button>Remates Totales</button><button>Corners</button><button>Tiros al Arco</button><button>Tarjetas</button><button>Faltas</button><button>Offsides</button><button>Goles</button><button>Jugadores</button></div>
 <div class='prog'><div class='r'><span id='pgT'></span><span id='pgS'></span></div><div class='bar'><i id='pgB'></i></div></div>
 <div class='kpi8' id='kpis'></div><div class='mono' id='nd' style='margin:-6px 0 14px'></div>
@@ -421,12 +424,26 @@ P.forEach(function(p,i){var hh=p/mx*140,x=14+i*58;b+=`<rect x='${x}' y='${170-hh
 $('dist').innerHTML=`<svg viewBox='0 0 370 200' width='100%' role='img' aria-label='Distribución de goles por partido'>${b}</svg>`;
 if(!LV.k){LV.k=1;MD=lf2||cm||1}lmr()}
 $('mdP').onclick=function(){if(LV&&MD>1){MD--;lmr()}};$('mdN').onclick=function(){if(LV&&MD<TM){MD++;lmr()}};
+var LG_META={
+  'Premier League':{c:'Inglaterra',ac:'#7c3aed',f:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect x="10" width="4" height="16" fill="#cf142b"/><rect y="6" width="24" height="4" fill="#cf142b"/></svg>'},
+  'LaLiga':{c:'España',ac:'#ef4444',f:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#aa151b"/><rect y="4" width="24" height="8" fill="#f1bf00"/></svg>'},
+  'Serie A':{c:'Italia',ac:'#008fd7',f:'<svg viewBox="0 0 24 16"><rect width="8" height="16" fill="#009246"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ce2b37"/></svg>'},
+  'Ligue 1':{c:'Francia',ac:'#2563eb',f:'<svg viewBox="0 0 24 16"><rect width="8" height="16" fill="#0055a4"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ef4135"/></svg>'},
+  'Bundesliga':{c:'Alemania',ac:'#dc2626',f:'<svg viewBox="0 0 24 16"><rect width="24" height="5.33" fill="#111"/><rect y="5.33" width="24" height="5.34" fill="#dd0000"/><rect y="10.67" width="24" height="5.33" fill="#ffce00"/></svg>'}
+};
+function syncLgMeta(){
+  var name=$('selL').value,m=LG_META[name];
+  if(!m)return;
+  var b=$('lgBadge'),h=$('lgHead');
+  if(b)b.innerHTML=m.f+'<span>'+m.c+'</span>';
+  if(h)h.style.borderLeftColor=m.ac;
+}
 ['selL','selS'].forEach(function(id){$(id).onchange=function(){
-if(id==='selL'){var o=$('selL').options[$('selL').selectedIndex],i=$('lgLogo'),p=i.previousElementSibling;if(p&&p.classList.contains('badge'))p.style.display='none';i.dataset.i=o.dataset.i;i.style.display='';i.src=o.dataset.url}
+if(id==='selL'){var o=$('selL').options[$('selL').selectedIndex],i=$('lgLogo'),p=i.previousElementSibling;if(p&&p.classList.contains('badge'))p.style.display='none';i.dataset.i=o.dataset.i;i.style.display='';i.src=o.dataset.url;syncLgMeta()}
 build();render();go()}});
 document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#tabs button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');tab=b.textContent;render()}});
-var cl=$('chipsL'),so=$('selL');Array.prototype.forEach.call(so.options,function(o,i){var b=document.createElement('button');b.className='cl'+(i===0?' on':'');b.innerHTML=`<img src='${o.dataset.url}' alt='' onerror='this.remove()'>${o.value}`;b.onclick=function(){so.selectedIndex=i;Array.prototype.forEach.call(cl.children,function(x){x.classList.remove('on')});b.classList.add('on');so.onchange()};cl.appendChild(b)});
-build();render();probe().then(go);
+var cl=$('chipsL'),so=$('selL');Array.prototype.forEach.call(so.options,function(o,i){var m=LG_META[o.value],b=document.createElement('button');b.className='cl'+(i===0?' on':'');b.innerHTML=`<img src='${o.dataset.url}' alt='' onerror='this.remove()'>${o.value}${m?' <span class="lg-flag" style="padding:2px 6px;font-size:.68rem">'+m.f+'</span>':''}`;b.onclick=function(){so.selectedIndex=i;Array.prototype.forEach.call(cl.children,function(x){x.classList.remove('on')});b.classList.add('on');so.onchange()};cl.appendChild(b)});
+syncLgMeta();build();render();probe().then(go);
 $('fj').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);setLoc(j);$('fjn').textContent='JSON CARGADO · '+Object.keys(LOC.L).length+' LIGAS';go()}catch(e){$('fjn').textContent='ARCHIVO NO VÁLIDO'}};rd.readAsText(f)};
   /* Módulo de tarjetas Tiros al Arco (GRAL / LOCAL / VISITA) */
 var taMode = { fav: 'gral', con: 'gral' };
@@ -536,6 +553,13 @@ renderTirosArco();
 (function(){
 var TZ='America/Lima',P=null,$=function(i){return document.getElementById(i)},
 N={PL:'Premier League',PD:'LaLiga',SA:'Serie A',FL1:'Ligue 1',BL1:'Bundesliga'},
+META={
+  PL:{c:'Inglaterra',ac:'#7c3aed',f:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><rect x="10" width="4" height="16" fill="#cf142b"/><rect y="6" width="24" height="4" fill="#cf142b"/></svg>'},
+  PD:{c:'España',ac:'#ef4444',f:'<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#aa151b"/><rect y="4" width="24" height="8" fill="#f1bf00"/></svg>'},
+  SA:{c:'Italia',ac:'#008fd7',f:'<svg viewBox="0 0 24 16"><rect width="8" height="16" fill="#009246"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ce2b37"/></svg>'},
+  FL1:{c:'Francia',ac:'#2563eb',f:'<svg viewBox="0 0 24 16"><rect width="8" height="16" fill="#0055a4"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ef4135"/></svg>'},
+  BL1:{c:'Alemania',ac:'#dc2626',f:'<svg viewBox="0 0 24 16"><rect width="24" height="5.33" fill="#111"/><rect y="5.33" width="24" height="5.34" fill="#dd0000"/><rect y="10.67" width="24" height="5.33" fill="#ffce00"/></svg>'}
+},
 SS={IN_PLAY:'En vivo',PAUSED:'Descanso',FINISHED:'Final',POSTPONED:'Aplazado',SUSPENDED:'Suspendido',CANCELLED:'Cancelado'},
 OPEN={},MD_FILT={};
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
@@ -582,12 +606,12 @@ function draw(){
     var L=P.L[c];if(!L)return'';
     var o=[].filter.call($('selL').options,function(x){return x.value===N[c]})[0]||{dataset:{}};
     var ms=L.ms||[],mds={};ms.forEach(function(m){mds[m.md]=1});
-    var isOpen=!!OPEN[c];
-    return '<div class="fx-acc'+(isOpen?' open':'')+'" data-lg="'+c+'">'+
+    var isOpen=!!OPEN[c],mt=META[c];
+    return '<div class="fx-acc'+(isOpen?' open':'')+'" data-lg="'+c+'" style="border-left:4px solid '+(mt?mt.ac:'var(--em)')+'">'+
       '<button type="button" class="fx-hd" data-toggle-lg="'+c+'" aria-expanded="'+(isOpen?'true':'false')+'">'+
         '<div class="fx-hd-l">'+
           '<img data-i="'+(o.dataset.i||c)+'" onerror="lf(this)" src="'+(o.dataset.url||'')+'" alt="">'+
-          '<div class="fx-hd-t"><strong>'+N[c]+'</strong><span>'+Object.keys(mds).length+' jornadas · '+ms.length+' partidos</span></div>'+
+          '<div class="fx-hd-t"><strong>'+N[c]+'</strong>'+(mt?'<span class="lg-flag">'+mt.f+'<span>'+mt.c+'</span></span>':'')+'<span>'+Object.keys(mds).length+' jornadas · '+ms.length+' partidos</span></div>'+
         '</div>'+
         '<svg class="fx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>'+
       '</button>'+
@@ -621,7 +645,7 @@ setTimeout(function(){if(!P){$('fx').innerHTML='<p class="sub">No se encontró d
 </script>
 <script>
 (function(){
-var ids=['ligas','faq','planes'];
+var ids=['fixture','ligas','faq','planes'];
 var hideAboutIds=['fixture','ligas','faq','planes','stats','rachas','radar'];
 function sync(){
   var h=location.hash.slice(1);
