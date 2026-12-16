@@ -81,8 +81,8 @@ details{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 .lm{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}.mt{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;font-size:.88rem}.mt b{color:var(--am)}
 @media(max-width:600px){.kpi8{grid-template-columns:repeat(2,1fr)}.m{grid-template-columns:48px 1fr}.m .s{grid-column:1/-1;justify-content:flex-start}}
 @media(max-width:860px){.hero .wrap,.panel,.photos{grid-template-columns:1fr}nav ul{display:none}.hero{padding-top:36px}}
-  #ligas{display:none}
-#ligas.open{display:block}
+#ligas,#faq,#planes{display:none}
+#ligas.open,#faq.open,#planes.open{display:block}
 </style>
 </head>
 <body>
@@ -306,13 +306,19 @@ document.addEventListener('pmdata',ready);strip();draw();if(window.PMD)ready();
 setTimeout(function(){if(!P){$('fx').innerHTML='<p class="sub">No se encontró datos_ligas.json. Ejecuta actualizar.js y sube el archivo, o cárgalo con el botón de la sección Ligas.</p>';$('fxNote').textContent='Sin datos'}},5000);
 })();
 </script>
-  <script>
+ <script>
 (function(){
-var lg=document.getElementById('ligas');
+var ids=['ligas','faq','planes'];
 function sync(){
-  var on=location.hash==='#ligas';
-  lg.classList.toggle('open',on);
-  if(on)lg.scrollIntoView();
+  var h=location.hash.slice(1);
+  ids.forEach(function(id){
+    var el=document.getElementById(id);
+    if(el)el.classList.toggle('open',h===id);
+  });
+  if(ids.indexOf(h)!==-1){
+    var target=document.getElementById(h);
+    if(target)target.scrollIntoView();
+  }
 }
 window.addEventListener('hashchange',sync);
 sync();
