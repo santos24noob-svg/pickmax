@@ -272,31 +272,17 @@ async function cargarEspn(slug, prevMatches) {
   return { standings: { season: { startDate: YR + '-09-01' }, standings: [{ table }] }, matches: { matches: ms }, scorers: null, stats, kpi };
 }
 
-const HL_NOMBRES = {
-  CL: ['uefa champions league', 'champions league'],
-  EL: ['uefa europa league', 'europa league'],
-  ECL: ['uefa conference league', 'uefa europa conference league', 'conference league']
-};
+const HL_IDS = { CL: 2486, EL: 3337, ECL: 722432 };
 
 async function hl(path) {
   const r = await fetch('https://soccer.highlightly.net' + path, {
     headers: { 'x-rapidapi-key': HL_KEY, 'x-rapid-api': HL_KEY }
   });
+  if (r.status === 429) throw new Error('Highlightly 429 (límite diario alcanzado)');
   if (!r.ok) throw new Error('Highlightly ' + r.status + ' en ' + path);
   const j = await r.json();
-  await sleep(350);
+  await sleep(250);
   return j;
-}
-
-async function hlBuscarLigas() {
-  const res = {};
-  const j = await hl('/leagues?leagueName=UEFA&limit=100');
-  const list = j.data || j || [];
-  for (const [code, names] of Object.entries(HL_NOMBRES)) {
-    const found = list.find((l) => names.includes(String(l.name || '').toLowerCase().trim()));
-    if (found) res[code] = found.id;
-  }
-  return res;
 }
 
 async function hlTodosPartidos(leagueId) {
@@ -307,48 +293,40 @@ async function hlTodosPartidos(leagueId) {
     all.push(...batch);
     if (batch.length < 100) break;
   }
-  // Fase de liga: excluir rondas previas (qualifying / preliminary)
-  const liga = all.filter((m) => {
-    const rnd = String(m.round || m.stage || '');
-    if (/qualif|prelim/i.test(rnd)) return false;
-    return !rnd || /league|group|matchday|jornada|round\s*\d/i.test(rnd) || new Date(m.date || 0) >= new Date(YR + '-09-01');
-  });
-  return liga.sort((a, b) => new Date(a.date) - new Date(b.date));
+  // Solo fase de liga (sin rondas previas)
+  return all.filter((m) => /^league stage/i.test(String(m.round || ''))).sort((a, b) => new Date(a.date) - new Date(b.date));
 }
 
-async function cargarHighlightly(code, leagueId) {
+async function cargarHighlightly(code, leagueId, hlCache) {
   // 1. Tabla de posiciones (fase de liga)
   const stJ = await hl('/standings?leagueId=' + leagueId + '&season=' + YR);
-  const grp = stJ.groups?.[0] || stJ.data?.[0] || stJ;
-  const rawTable = grp.standings || grp.table || [];
+  const rawTable = stJ.groups?.[0]?.standings || [];
   const table = rawTable.map((x, i) => ({
     position: Number(x.position || i + 1),
     team: { shortName: x.team?.shortName || x.team?.name || '', name: x.team?.name || '', crest: x.team?.logo || '' },
-    playedGames: Number(x.total?.games ?? x.played ?? 0),
-    won: Number(x.total?.wins ?? x.wins ?? 0),
-    draw: Number(x.total?.draws ?? x.draws ?? 0),
-    lost: Number(x.total?.loses ?? x.losses ?? 0),
-    goalsFor: Number(x.total?.scoredGoals ?? x.goalsFor ?? 0),
-    goalsAgainst: Number(x.total?.receivedGoals ?? x.goalsAgainst ?? 0),
-    goalDifference: Number(x.total?.scoredGoals != null ? x.total.scoredGoals - x.total.receivedGoals : (x.goalDifference ?? 0)),
+    playedGames: Number(x.total?.games ?? 0),
+    won: Number(x.total?.wins ?? 0),
+    draw: Number(x.total?.draws ?? 0),
+    lost: Number(x.total?.loses ?? 0),
+    goalsFor: Number(x.total?.scoredGoals ?? 0),
+    goalsAgainst: Number(x.total?.receivedGoals ?? 0),
+    goalDifference: Number((x.total?.scoredGoals ?? 0) - (x.total?.receivedGoals ?? 0)),
     points: Number(x.points ?? 0)
   }));
 
-  // 2. Partidos de fase de liga y estadísticas de equipos
+  // 2. Partidos de fase de liga (equipos primero)
   const rawMs = await hlTodosPartidos(leagueId);
   let md = 1, prevTime = null;
-  const ms = [];
-  const finIds = [];
+  const ms = [], finIds = [];
   const stMap = { Finished: 'FINISHED', FT: 'FINISHED', 'In progress': 'IN_PLAY', Live: 'IN_PLAY', Halftime: 'PAUSED', Postponed: 'POSTPONED', Cancelled: 'CANCELLED' };
   for (const m of rawMs) {
     const t = new Date(m.date).getTime();
     if (prevTime != null && t - prevTime > 4 * 864e5) md++;
     prevTime = t;
-    const desc = m.state?.description || m.status || '';
+    const desc = m.state?.description || '';
     const status = stMap[desc] || (/finish|ft/i.test(desc) ? 'FINISHED' : 'SCHEDULED');
-    const sc = String(m.state?.score?.current || m.score?.fullTime || '').match(/^(\d+)\s*[-:]\s*(\d+)$/);
-    const hs = sc ? Number(sc[1]) : (m.state?.score?.home ?? null);
-    const as = sc ? Number(sc[2]) : (m.state?.score?.away ?? null);
+    const sc = String(m.state?.score?.current || '').match(/^(\d+)\s*[-:]\s*(\d+)$/);
+    const hs = sc ? Number(sc[1]) : null, as = sc ? Number(sc[2]) : null;
     const mdNum = Number(String(m.round || '').match(/\d+/)?.[0] || md);
     if (status === 'FINISHED' && m.id) finIds.push({ id: m.id, h: m.homeTeam?.name, a: m.awayTeam?.name, hs, as });
     ms.push({
@@ -362,29 +340,79 @@ async function cargarHighlightly(code, leagueId) {
   }
 
   const statPick = (arr, names) => {
-    const it = (arr || []).find((s) => names.includes(String(s.displayName || s.name || s.type || '').toLowerCase()));
-    return it && it.value != null && it.value !== '' ? Number(String(it.value).replace('%', '')) : '';
+    const it = (arr || []).find((s) => names.includes(String(s.displayName || s.name || '').toLowerCase()));
+    return it && it.value != null && it.value !== '' ? Number(String(it.value).replace('%', '')) : NaN;
   };
-  const filas = (await enLotes(finIds, 5, async (fm) => {
+  const totalShots = (arr) => {
+    const direct = statPick(arr, ['total shots', 'shots total']);
+    if (Number.isFinite(direct)) return direct;
+    const on = statPick(arr, ['shots on target', 'shots on goal']) || 0;
+    const off = statPick(arr, ['shots off target']) || 0;
+    const blk = statPick(arr, ['blocked shots']) || 0;
+    return Number.isFinite(statPick(arr, ['shots on target', 'shots on goal'])) ? on + off + blk : '';
+  };
+
+  const idToName = {};
+  for (const x of rawTable) { if (x.team?.id) idToName[x.team.id] = x.team.name; }
+
+  // Un solo request por partido (/matches/{id}) con caché incremental en hl_cache.json
+  let nuevos = 0;
+  for (const fm of finIds) {
+    if (hlCache[fm.id] || nuevos >= 25) continue; // máx 25 partidos nuevos por copa/día para cuidar la cuota
     try {
-      const sj = await hl('/statistics/' + fm.id);
-      const arr = sj.data || sj || [];
-      const hObj = arr.find((x) => norm(x.team?.name || '') === norm(fm.h)) || arr[0];
-      const aObj = arr.find((x) => norm(x.team?.name || '') === norm(fm.a)) || arr[1];
-      if (!hObj?.statistics || !aObj?.statistics) return null;
-      const hs = hObj.statistics, as = aObj.statistics;
-      return {
-        HomeTeam: fm.h, AwayTeam: fm.a, FTHG: fm.hs, FTAG: fm.as,
-        HS: statPick(hs, ['total shots', 'shots total']), AS: statPick(as, ['total shots', 'shots total']),
-        HST: statPick(hs, ['shots on goal', 'shots on target']), AST: statPick(as, ['shots on goal', 'shots on target']),
-        HC: statPick(hs, ['corner kicks', 'corners']), AC: statPick(as, ['corner kicks', 'corners']),
-        HF: statPick(hs, ['fouls', 'fouls committed']), AF: statPick(as, ['fouls', 'fouls committed']),
-        HO: statPick(hs, ['offsides']), AO: statPick(as, ['offsides']),
-        HY: statPick(hs, ['yellow cards']), AY: statPick(as, ['yellow cards']),
-        HR: statPick(hs, ['red cards']), AR: statPick(as, ['red cards'])
-      };
-    } catch (_) { return null; }
-  })).filter(Boolean);
+      const mj = await hl('/matches/' + fm.id);
+      const det = Array.isArray(mj) ? mj[0] : mj;
+      if (!det) continue;
+      const arr = det.statistics || [];
+      const hObj = arr.find((x) => x.team?.id === det.homeTeam?.id || norm(x.team?.name || '') === norm(fm.h)) || arr[0];
+      const aObj = arr.find((x) => x.team?.id === det.awayTeam?.id || norm(x.team?.name || '') === norm(fm.a)) || arr[1];
+      let row = null;
+      if (hObj?.statistics?.length && aObj?.statistics?.length) {
+        const hs = hObj.statistics, as = aObj.statistics;
+        const val = (s, ns) => { const v = statPick(s, ns); return Number.isFinite(v) ? v : ''; };
+        row = {
+          hid: det.homeTeam?.id, aid: det.awayTeam?.id,
+          HomeTeam: idToName[det.homeTeam?.id] || fm.h, AwayTeam: idToName[det.awayTeam?.id] || fm.a, FTHG: fm.hs, FTAG: fm.as,
+          HS: totalShots(hs), AS: totalShots(as),
+          HST: val(hs, ['shots on target', 'shots on goal']), AST: val(as, ['shots on target', 'shots on goal']),
+          HC: val(hs, ['corners', 'corner kicks']), AC: val(as, ['corners', 'corner kicks']),
+          HF: val(hs, ['fouls', 'fouls committed']), AF: val(as, ['fouls', 'fouls committed']),
+          HO: val(hs, ['offsides']), AO: val(as, ['offsides']),
+          HY: val(hs, ['yellow cards']), AY: val(as, ['yellow cards']),
+          HR: val(hs, ['red cards']), AR: val(as, ['red cards'])
+        };
+      }
+      const evs = (det.events || []).filter((e) => /goal|penalty/i.test(String(e.type || '')) && !/own|missed/i.test(String(e.type || '')));
+      hlCache[fm.id] = { row, evs };
+      nuevos++;
+    } catch (e) {
+      if (String(e.message).includes('429')) { console.warn('  ⚠ Cuota Highlightly alcanzada en ' + code + ' (cacheados: ' + nuevos + ')'); break; }
+    }
+  }
+
+  const filas = [];
+  const ply = {};
+  const addPly = (id, name, team) => {
+    if (!name) return null;
+    const k = id || name;
+    return ply[k] || (ply[k] = { player: { name }, team: { shortName: team?.name || '', name: team?.name || '', crest: team?.logo || '' }, playedMatches: null, goals: 0, assists: 0, penalties: 0 });
+  };
+
+  for (const fm of finIds) {
+    const c = hlCache[fm.id];
+    if (!c) continue;
+    if (c.row) {
+      filas.push({ ...c.row, HomeTeam: idToName[c.row.hid] || c.row.HomeTeam, AwayTeam: idToName[c.row.aid] || c.row.AwayTeam });
+    }
+    for (const ev of c.evs || []) {
+      const p = addPly(ev.playerId, ev.player, ev.team);
+      if (p) { p.goals++; if (/penalty/i.test(String(ev.type || ''))) p.penalties++; }
+      if (ev.assist) {
+        const ap = addPly(ev.assistingPlayerId, ev.assist, ev.team);
+        if (ap) ap.assists++;
+      }
+    }
+  }
 
   const equipos = table.map((x) => ({
     key: x.team.shortName || x.team.name,
@@ -394,31 +422,17 @@ async function cargarHighlightly(code, leagueId) {
   const { stats, kpi } = filas.length ? calcular(filas, equipos, sinPareja) : statsDesdePartidos(ms);
   if (sinPareja.size) console.warn('  ⚠ Equipos sin pareja Highlightly (' + code + '):', [...sinPareja].join(', '));
 
-  // 3. Jugadores / goleadores (después de equipos)
-  let scorers = null;
-  try {
-    const pj = await hl('/top-scorers?leagueId=' + leagueId + '&season=' + YR);
-    const list = pj.data || pj || [];
-    if (list.length) {
-      scorers = {
-        scorers: list.slice(0, 20).map((x) => ({
-          player: { name: x.player?.name || x.name || '' },
-          team: { shortName: x.team?.shortName || x.team?.name || '', name: x.team?.name || '', crest: x.team?.logo || '' },
-          playedMatches: x.games?.appearences ?? x.playedMatches ?? null,
-          goals: x.goals?.total ?? x.goals ?? 0,
-          assists: x.goals?.assists ?? x.assists ?? null,
-          penalties: x.penalty?.scored ?? x.penalties ?? null
-        }))
-      };
-    }
-  } catch (e) { console.warn('  sin jugadores Highlightly (' + code + '):', e.message); }
+  // 3. Jugadores / goleadores
+  const topScorers = Object.values(ply).sort((a, b) => b.goals - a.goals || b.assists - a.assists).slice(0, 20);
+  const scorers = topScorers.length ? { scorers: topScorers } : null;
 
   return { standings: { season: { startDate: YR + '-09-01' }, standings: [{ table }] }, matches: { matches: ms }, scorers, stats, kpi };
 }
 
 (async () => {
-  let previo = {};
+  let previo = {}, hlCache = {};
   try { previo = JSON.parse(fs.readFileSync('datos_ligas.json', 'utf8')); } catch (e) { /* primera vez */ }
+  try { hlCache = JSON.parse(fs.readFileSync('hl_cache.json', 'utf8')); } catch (e) { /* primera vez */ }
   const out = { actualizado: new Date().toISOString() };
 
   for (const [code, csvCode] of Object.entries(LIGAS)) {
@@ -451,18 +465,13 @@ async function cargarHighlightly(code, leagueId) {
     }
   }
 
-  let hlIds = {};
-  if (HL_KEY) {
-    try { hlIds = await hlBuscarLigas(); console.log('Highlightly IDs:', hlIds); }
-    catch (e) { console.warn('Highlightly ligas falló (' + e.message + '), se usará ESPN como respaldo.'); }
-  }
-
   for (const [code, slug] of Object.entries(ESPN_COPAS)) {
-    console.log('→', code, hlIds[code] ? '(Highlightly ID ' + hlIds[code] + ')' : '(ESPN respaldo: ' + slug + ')');
+    const hlId = HL_KEY ? HL_IDS[code] : null;
+    console.log('→', code, hlId ? '(Highlightly ID ' + hlId + ')' : '(ESPN respaldo: ' + slug + ')');
     try {
-      if (hlIds[code]) {
+      if (hlId) {
         try {
-          out[code] = await cargarHighlightly(code, hlIds[code]);
+          out[code] = await cargarHighlightly(code, hlId, hlCache);
           continue;
         } catch (e) {
           console.warn('  ⚠ Highlightly falló para ' + code + ' (' + e.message + '), usando ESPN como respaldo.');
@@ -475,6 +484,7 @@ async function cargarHighlightly(code, leagueId) {
     }
   }
 
+  fs.writeFileSync('hl_cache.json', JSON.stringify(hlCache));
   fs.writeFileSync('datos_ligas.json', JSON.stringify(out));
   console.log('Listo: datos_ligas.json');
 })();
