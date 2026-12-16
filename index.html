@@ -84,6 +84,9 @@ details{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 #ligas,#faq,#planes{display:none}
 #ligas.open,#faq.open,#planes.open{display:block}
 body.view-sec .hero,body.view-sec #fixture{display:none}
+  .hero .wrap{grid-template-columns:1fr;justify-items:center;text-align:center}
+.hero .wrap > div:first-child{max-width:720px}
+.hero .cta,.hero .kpis{justify-content:center}
 </style>
 </head>
 <body>
@@ -99,32 +102,9 @@ body.view-sec .hero,body.view-sec #fixture{display:none}
 <h1>Encuentra el <em>máximo valor</em> con datos, no con humo.</h1>
 <p class="lead">Estadísticas por partido y liga, rachas de equipos y jugadores, y un radar diario de cruces con las métricas que importan. Porcentajes históricos verificables. Cero resultados garantizados.</p>
 <div class="cta"><a class="btn" href="#fixture">Ver partidos de hoy</a><a class="btn ghost" href="#ligas">Explorar estadísticas</a></div>
-<div class="kpis"><div><strong>6</strong>mercados analizados</div><div><strong>+40</strong>ligas cubiertas</div><div><strong>Diario</strong>radar de cruces</div></div>
+<div class="kpis"><div><strong>6</strong>mercados analizados</div><div><strong>+120</strong>equipos seguidos</div><div><strong>Diario</strong>Actualización de Información</div></div>
 </div>
-<div class="stadium" aria-label="Estadio iluminado de noche con gráficos">
-<svg viewBox="0 0 520 380" role="img" aria-label="Ilustración de estadio de noche">
-<defs>
-<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050809"/><stop offset="1" stop-color="#0d2a22"/></linearGradient>
-<linearGradient id="pitch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c6b47"/><stop offset="1" stop-color="#084d34"/></linearGradient>
-<radialGradient id="glow"><stop offset="0" stop-color="#fff6cf" stop-opacity=".9"/><stop offset="1" stop-color="#f5b82e" stop-opacity="0"/></radialGradient>
-</defs>
-<rect width="520" height="380" fill="url(#sky)"/>
-<circle cx="70" cy="70" r="60" fill="url(#glow)"/><circle cx="450" cy="70" r="60" fill="url(#glow)"/>
-<polygon points="70,70 20,300 130,300" fill="#f5b82e" opacity=".07"/><polygon points="450,70 390,300 500,300" fill="#f5b82e" opacity=".07"/>
-<rect x="64" y="70" width="12" height="110" fill="#2a3336"/><rect x="444" y="70" width="12" height="110" fill="#2a3336"/>
-<rect x="52" y="52" width="36" height="20" rx="3" fill="#fff3c4"/><rect x="432" y="52" width="36" height="20" rx="3" fill="#fff3c4"/>
-<path d="M0 190 Q260 150 520 190 L520 250 L0 250Z" fill="#141a1c"/>
-<g fill="#10d98c" opacity=".35"><rect x="30" y="205" width="460" height="3"/><rect x="40" y="218" width="440" height="3"/><rect x="50" y="231" width="420" height="3"/></g>
-<g fill="#f5b82e" opacity=".5"><circle cx="90" cy="198" r="2"/><circle cx="150" cy="195" r="2"/><circle cx="230" cy="192" r="2"/><circle cx="300" cy="192" r="2"/><circle cx="380" cy="195" r="2"/><circle cx="440" cy="198" r="2"/></g>
-<path d="M0 250 L520 250 L560 380 L-40 380Z" fill="url(#pitch)"/>
-<g stroke="#e8fff5" stroke-width="2" fill="none" opacity=".7"><path d="M40 370 L120 258 L400 258 L480 370Z"/><line x1="260" y1="258" x2="260" y2="370"/><ellipse cx="260" cy="314" rx="52" ry="20"/><rect x="200" y="258" width="120" height="30"/></g>
-<circle cx="300" cy="320" r="6" fill="#fff"/>
-<rect x="300" y="14" width="200" height="104" rx="12" fill="#0b0d0e" stroke="#10d98c" stroke-opacity=".6"/>
-<text x="314" y="36" fill="#93a19c" font-size="11" font-family="sans-serif">AMBOS MARCAN · últ. 10</text>
-<g fill="#10d98c"><rect x="316" y="70" width="14" height="36"/><rect x="338" y="56" width="14" height="50"/><rect x="360" y="64" width="14" height="42"/><rect x="382" y="46" width="14" height="60"/></g>
-<g fill="#f5b82e"><rect x="404" y="52" width="14" height="54"/><rect x="426" y="40" width="14" height="66"/><rect x="448" y="58" width="14" height="48"/></g>
-<text x="472" y="62" fill="#eef3f1" font-size="22" font-weight="800" font-family="sans-serif">70%</text>
-</svg>
+
 </div>
 </div></header>
 
