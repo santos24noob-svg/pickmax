@@ -1,0 +1,30 @@
+name: Datos de copas
+on:
+  schedule:
+    - cron: '20 1 * * *'   # 8:20 p. m. hora Lima
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: copas
+jobs:
+  copas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Descargar datos
+        run: node copas.js
+        env:
+          HIGHLIGHTLY_KEY: ${{ secrets.HIGHLIGHTLY_KEY }}
+      - name: Guardar cambios
+        run: |
+          [ -f datos_copas.json ] || exit 0
+          git config user.name "actualizador"
+          git config user.email "actualizador@users.noreply.github.com"
+          git add datos_copas.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Actualizar copas"
+          git pull --rebase origin main
+          git push
