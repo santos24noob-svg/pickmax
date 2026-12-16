@@ -124,11 +124,17 @@ body.view-sec .hero,body.view-sec #fixture{display:none}
 @media(max-width:600px){.ab{padding:48px 22px 44px}}
 .nav-left{display:flex;align-items:center;gap:14px}
 .pm-settings{position:relative}
-.pm-set-btn{display:inline-flex;align-items:center;gap:7px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;transition:border-color .2s,color .2s}
-.pm-set-btn:hover,.pm-settings.open .pm-set-btn{border-color:var(--em);color:var(--em)}
-.pm-set-btn svg{width:15px;height:15px;flex-shrink:0}
-.pm-chev{transition:transform .2s}
-.pm-settings.open .pm-chev{transform:rotate(180deg)}
+.pm-set-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:0;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.pm-set-btn:hover,.pm-settings.open .pm-set-btn{border-color:var(--em);color:var(--em);background:rgba(16,217,140,.08)}
+.pm-set-btn svg{width:20px;height:20px;flex-shrink:0}
+html.light{color-scheme:light;--bg:#ffffff;--bg2:#f3f8f5;--card:#ffffff;--line:#dbe6e0;--tx:#0e1b15;--mut:#52665e;--em:#0ea96e;--em2:#078052;--am:#d99400}
+html.light nav{background:rgba(255,255,255,.92)}
+html.light .ab{background:linear-gradient(180deg,#ffffff,#f2f8f5)}
+html.light .ab .tags a{background:var(--tx);color:#ffffff}
+html.light .ab .btn{background:var(--em);color:#ffffff}
+html.light .btn{color:#ffffff}
+html.light .btn.ghost{color:var(--tx)}
+html.light .pm-menu{box-shadow:0 16px 40px rgba(14,27,21,.14)}
 .pm-menu{position:absolute;top:calc(100% + 8px);left:0;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.55);display:none;z-index:50}
 .pm-settings.open .pm-menu{display:block}
 .pm-sec-lbl{font-size:.72rem;font-weight:600;color:var(--mut);padding:6px 10px 4px;letter-spacing:.3px}
@@ -161,10 +167,8 @@ body.view-sec .hero,body.view-sec #fixture{display:none}
 <nav><div class="wrap">
 <div class="nav-left">
   <div class="pm-settings" id="pmSettings">
-    <button type="button" class="pm-set-btn" id="pmSetBtn" aria-expanded="false" aria-haspopup="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span data-i18n="nav_settings">Ajustes</span>
-      <svg class="pm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    <button type="button" class="pm-set-btn" id="pmSetBtn" aria-expanded="false" aria-haspopup="true" aria-label="Menú de ajustes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
     </button>
     <div class="pm-menu" id="pmSetMenu" role="menu">
       <div class="pm-sec-lbl" data-i18n="menu_account">Cuenta</div>
@@ -181,6 +185,10 @@ body.view-sec .hero,body.view-sec #fixture{display:none}
       <button type="button" class="pm-item active" data-lang="es" role="menuitem"><span class="pm-flag">🇪🇸</span><span>Español</span></button>
       <button type="button" class="pm-item" data-lang="en" role="menuitem"><span class="pm-flag">🇬🇧</span><span>English</span></button>
       <button type="button" class="pm-item" data-lang="pt" role="menuitem"><span class="pm-flag">🇧🇷</span><span>Português</span></button>
+      <div class="pm-div"></div>
+      <div class="pm-sec-lbl" data-i18n="menu_appearance">Apariencia</div>
+      <button type="button" class="pm-item active" data-theme="dark" role="menuitem"><span class="pm-flag">🌙</span><span data-i18n="theme_dark">Modo nocturno</span></button>
+      <button type="button" class="pm-item" data-theme="light" role="menuitem"><span class="pm-flag">☀️</span><span data-i18n="theme_light">Modo claro</span></button>
     </div>
   </div>
   <a class="logo" href="#top">Pick<b>Max</b><i>.</i></a>
@@ -554,7 +562,7 @@ sync();
   var I18N={
     es:{
       nav_settings:'Ajustes',nav_fixture:'Fixture',nav_leagues:'Ligas',nav_stats:'Estadísticas',nav_streaks:'Rachas',nav_radar:'Radar',nav_faq:'FAQ',nav_plans:'Planes',nav_cta:'Empezar gratis',
-      menu_account:'Cuenta',menu_register:'Registrarse',menu_login:'Iniciar sesión',menu_language:'Idioma',
+      menu_account:'Cuenta',menu_register:'Registrarse',menu_login:'Iniciar sesión',menu_language:'Idioma',menu_appearance:'Apariencia',theme_dark:'Modo nocturno',theme_light:'Modo claro',
       auth_name:'Nombre',auth_email:'Correo electrónico',auth_pass:'Contraseña',
       auth_ok_reg:'Cuenta registrada localmente para ',auth_ok_log:'Sesión iniciada como ',
       hero_tag:'Hecho en Lima, Perú · Datos reales',
@@ -573,7 +581,7 @@ sync();
     },
     en:{
       nav_settings:'Settings',nav_fixture:'Fixtures',nav_leagues:'Leagues',nav_stats:'Stats',nav_streaks:'Streaks',nav_radar:'Radar',nav_faq:'FAQ',nav_plans:'Plans',nav_cta:'Start free',
-      menu_account:'Account',menu_register:'Sign up',menu_login:'Log in',menu_language:'Language',
+      menu_account:'Account',menu_register:'Sign up',menu_login:'Log in',menu_language:'Language',menu_appearance:'Appearance',theme_dark:'Dark mode',theme_light:'Light mode',
       auth_name:'Name',auth_email:'Email',auth_pass:'Password',
       auth_ok_reg:'Account registered locally for ',auth_ok_log:'Signed in as ',
       hero_tag:'Made in Lima, Peru · Real data',
@@ -592,7 +600,7 @@ sync();
     },
     pt:{
       nav_settings:'Configurações',nav_fixture:'Jogos',nav_leagues:'Ligas',nav_stats:'Estatísticas',nav_streaks:'Sequências',nav_radar:'Radar',nav_faq:'FAQ',nav_plans:'Planos',nav_cta:'Começar grátis',
-      menu_account:'Conta',menu_register:'Cadastrar-se',menu_login:'Entrar',menu_language:'Idioma',
+      menu_account:'Conta',menu_register:'Cadastrar-se',menu_login:'Entrar',menu_language:'Idioma',menu_appearance:'Aparência',theme_dark:'Modo noturno',theme_light:'Modo claro',
       auth_name:'Nome',auth_email:'E-mail',auth_pass:'Senha',
       auth_ok_reg:'Conta cadastrada localmente para ',auth_ok_log:'Sessão iniciada como ',
       hero_tag:'Feito em Lima, Peru · Dados reais',
@@ -704,6 +712,23 @@ sync();
     });
   });
 
+  function applyTheme(t){
+    var isLight=t==='light';
+    document.documentElement.classList.toggle('light',isLight);
+    localStorage.setItem('pm_theme',isLight?'light':'dark');
+    document.querySelectorAll('[data-theme]').forEach(function(b){
+      b.classList.toggle('active',b.getAttribute('data-theme')===(isLight?'light':'dark'));
+    });
+  }
+
+  document.querySelectorAll('[data-theme]').forEach(function(b){
+    b.addEventListener('click',function(){
+      applyTheme(b.getAttribute('data-theme'));
+      closeMenu();
+    });
+  });
+
+  applyTheme(localStorage.getItem('pm_theme')||'dark');
   applyLang(curLang);
 })();
 </script>
