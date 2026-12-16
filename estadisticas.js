@@ -1,7 +1,7 @@
 /* PickMax · Tiros al Arco, Corners, Tarjetas y Faltas: dos cuadros con GRAL · LOCAL · VISITA */
 (function(){
 var $=function(i){return document.getElementById(i)};
-var CODES={'Premier League':'PL',LaLiga:'PD','Serie A':'SA','Ligue 1':'FL1',Bundesliga:'BL1'};
+var CODES={'Premier League':'PL',LaLiga:'PD','Serie A':'SA','Ligue 1':'FL1',Bundesliga:'BL1','Champions League':'CL','Europa League':'EL','Conference League':'ECL'};
 var NAMES={g:'GRAL',l:'LOCAL',v:'VISITA'};
 var SCOPE={g:'en la temporada',l:'como local',v:'de visitante'};
 

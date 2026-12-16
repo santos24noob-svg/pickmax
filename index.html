@@ -468,8 +468,7 @@ $('fj').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileRead
   /* Módulo de tarjetas comparativas (GRAL / LOCAL / VISITA) para Remates Totales y Tiros al Arco */
 var taMode = { fav: 'gral', con: 'gral' };
 var STAT_CARD_CFG = {
-  'Tiros al Arco': { k: 'st', ka: 'sta', pjL: 'pjStL', pjV: 'pjStV', unit: 'tiros al arco/pdo', tFav: 'Mayor promedio de tiros al arco', sFav: 'Equipos con más disparos a puerta por partido', tCon: 'Más tiros al arco recibe', sCon: 'Equipos que más disparos a puerta conceden por partido', ratio: 0.42 },
-  'Remates Totales': { k: 's', ka: 'sa', pjL: 'pjL', pjV: 'pjV', unit: 'remates/pdo', tFav: 'Mayor promedio de remates totales', sFav: 'Equipos con más remates totales por partido', tCon: 'Más remates totales recibe', sCon: 'Equipos que más remates totales conceden por partido', ratio: 1 }
+  'Tiros al Arco': { k: 'st', ka: 'sta', pjL: 'pjStL', pjV: 'pjStV', unit: 'tiros al arco/pdo', tFav: 'Mayor promedio de tiros al arco', sFav: 'Equipos con más disparos a puerta por partido', tCon: 'Más tiros al arco recibe', sCon: 'Equipos que más disparos a puerta conceden por partido', ratio: 0.42 }
 };
 
 function getTaData(side, mode, cfg) {

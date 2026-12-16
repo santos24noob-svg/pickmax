@@ -1,7 +1,7 @@
 /* PickMax · Remates: dos cuadros + tabla general con GRAL · LOCAL · VISITA */
 (function(){
 var $=function(i){return document.getElementById(i)};
-var CODES={'Premier League':'PL',LaLiga:'PD','Serie A':'SA','Ligue 1':'FL1',Bundesliga:'BL1'};
+var CODES={'Premier League':'PL',LaLiga:'PD','Serie A':'SA','Ligue 1':'FL1',Bundesliga:'BL1','Champions League':'CL','Europa League':'EL','Conference League':'ECL'};
 var KEYS={g:['s','sa','pj'],l:['sL','saL','pjL'],v:['sV','saV','pjV']};
 var NAMES={g:'GRAL',l:'LOCAL',v:'VISITA'};
 var mode={a:'g',b:'g'};
