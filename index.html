@@ -83,6 +83,7 @@ details{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 @media(max-width:860px){.hero .wrap,.panel,.photos{grid-template-columns:1fr}nav ul{display:none}.hero{padding-top:36px}}
 #ligas,#faq,#planes{display:none}
 #ligas.open,#faq.open,#planes.open{display:block}
+body.view-sec .hero,body.view-sec #fixture{display:none}
 </style>
 </head>
 <body>
@@ -306,16 +307,18 @@ document.addEventListener('pmdata',ready);strip();draw();if(window.PMD)ready();
 setTimeout(function(){if(!P){$('fx').innerHTML='<p class="sub">No se encontró datos_ligas.json. Ejecuta actualizar.js y sube el archivo, o cárgalo con el botón de la sección Ligas.</p>';$('fxNote').textContent='Sin datos'}},5000);
 })();
 </script>
- <script>
+<script>
 (function(){
 var ids=['ligas','faq','planes'];
 function sync(){
   var h=location.hash.slice(1);
+  var active=ids.indexOf(h)!==-1;
+  document.body.classList.toggle('view-sec',active);
   ids.forEach(function(id){
     var el=document.getElementById(id);
     if(el)el.classList.toggle('open',h===id);
   });
-  if(ids.indexOf(h)!==-1){
+  if(active){
     var target=document.getElementById(h);
     if(target)target.scrollIntoView();
   }
