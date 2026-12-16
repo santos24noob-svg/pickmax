@@ -122,22 +122,109 @@ body.view-sec .hero,body.view-sec #fixture{display:none}
 .ab .tags a:hover{background:var(--em)}
 .ab .btn{background:var(--tx)}.ab .btn:hover{background:var(--em)}
 @media(max-width:600px){.ab{padding:48px 22px 44px}}
+.nav-left{display:flex;align-items:center;gap:14px}
+.pm-settings{position:relative}
+.pm-set-btn{display:inline-flex;align-items:center;gap:7px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;transition:border-color .2s,color .2s}
+.pm-set-btn:hover,.pm-settings.open .pm-set-btn{border-color:var(--em);color:var(--em)}
+.pm-set-btn svg{width:15px;height:15px;flex-shrink:0}
+.pm-chev{transition:transform .2s}
+.pm-settings.open .pm-chev{transform:rotate(180deg)}
+.pm-menu{position:absolute;top:calc(100% + 8px);left:0;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.55);display:none;z-index:50}
+.pm-settings.open .pm-menu{display:block}
+.pm-sec-lbl{font-size:.72rem;font-weight:600;color:var(--mut);padding:6px 10px 4px;letter-spacing:.3px}
+.pm-item{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--tx);font:inherit;font-size:.88rem;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+.pm-item:hover{background:var(--bg2)}
+.pm-item.active{border-color:var(--em);background:rgba(16,217,140,.08);color:var(--tx);font-weight:600}
+.pm-item svg{width:16px;height:16px;color:var(--mut);flex-shrink:0}
+.pm-item.active svg{color:var(--em)}
+.pm-div{height:1px;background:var(--line);margin:6px 4px}
+.pm-flag{font-size:1rem;line-height:1}
+.pm-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px;z-index:100}
+.pm-modal-bg.open{display:flex}
+.pm-modal{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.pm-modal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.pm-modal-hd h3{margin:0;font-size:1.15rem}
+.pm-close{background:transparent;border:1px solid var(--line);color:var(--mut);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:1rem;line-height:1}
+.pm-close:hover{color:var(--tx);border-color:var(--em)}
+.pm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.pm-tabs button{font:inherit;font-size:.86rem;font-weight:600;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--bg2);color:var(--mut);cursor:pointer}
+.pm-tabs button.on{border-color:var(--em);color:var(--em);background:rgba(16,217,140,.1)}
+.pm-field{margin-bottom:12px}
+.pm-field label{display:block;font-size:.8rem;color:var(--mut);margin-bottom:5px}
+.pm-field input{width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg2);color:var(--tx);font:inherit;font-size:.9rem}
+.pm-field input:focus{outline:none;border-color:var(--em)}
+.pm-auth-msg{font-size:.82rem;color:var(--em);margin:10px 0 0;min-height:18px}
+@media(max-width:600px){.nav-left{gap:8px}.pm-set-btn{padding:6px 9px;font-size:.8rem}}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
-<a class="logo" href="#top">Pick<b>Max</b><i>.</i></a>
-<ul><li><a href="#fixture">Fixture</a></li><li><a href="#ligas">Ligas</a></li><li><a href="#stats">Estadísticas</a></li><li><a href="#rachas">Rachas</a></li><li><a href="#radar">Radar</a></li><li><a href="#faq">FAQ</a></li><li><a href="#planes">Planes</a></li></ul>
-<a class="btn" href="#planes">Empezar gratis</a>
+<div class="nav-left">
+  <div class="pm-settings" id="pmSettings">
+    <button type="button" class="pm-set-btn" id="pmSetBtn" aria-expanded="false" aria-haspopup="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span data-i18n="nav_settings">Ajustes</span>
+      <svg class="pm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+    <div class="pm-menu" id="pmSetMenu" role="menu">
+      <div class="pm-sec-lbl" data-i18n="menu_account">Cuenta</div>
+      <button type="button" class="pm-item" id="pmOptRegister" role="menuitem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span data-i18n="menu_register">Registrarse</span>
+      </button>
+      <button type="button" class="pm-item" id="pmOptLogin" role="menuitem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        <span data-i18n="menu_login">Iniciar sesión</span>
+      </button>
+      <div class="pm-div"></div>
+      <div class="pm-sec-lbl" data-i18n="menu_language">Idioma</div>
+      <button type="button" class="pm-item active" data-lang="es" role="menuitem"><span class="pm-flag">🇪🇸</span><span>Español</span></button>
+      <button type="button" class="pm-item" data-lang="en" role="menuitem"><span class="pm-flag">🇬🇧</span><span>English</span></button>
+      <button type="button" class="pm-item" data-lang="pt" role="menuitem"><span class="pm-flag">🇧🇷</span><span>Português</span></button>
+    </div>
+  </div>
+  <a class="logo" href="#top">Pick<b>Max</b><i>.</i></a>
+</div>
+<ul><li><a href="#fixture" data-i18n="nav_fixture">Fixture</a></li><li><a href="#ligas" data-i18n="nav_leagues">Ligas</a></li><li><a href="#stats" data-i18n="nav_stats">Estadísticas</a></li><li><a href="#rachas" data-i18n="nav_streaks">Rachas</a></li><li><a href="#radar" data-i18n="nav_radar">Radar</a></li><li><a href="#faq" data-i18n="nav_faq">FAQ</a></li><li><a href="#planes" data-i18n="nav_plans">Planes</a></li></ul>
+<a class="btn" href="#planes" data-i18n="nav_cta">Empezar gratis</a>
 </div></nav>
+
+<div class="pm-modal-bg" id="pmAuthModal" role="dialog" aria-modal="true" aria-labelledby="pmAuthTitle">
+  <div class="pm-modal">
+    <div class="pm-modal-hd">
+      <h3 id="pmAuthTitle" data-i18n="menu_register">Registrarse</h3>
+      <button type="button" class="pm-close" id="pmAuthClose" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="pm-tabs">
+      <button type="button" id="pmTabReg" class="on" data-i18n="menu_register">Registrarse</button>
+      <button type="button" id="pmTabLog" data-i18n="menu_login">Iniciar sesión</button>
+    </div>
+    <form id="pmAuthForm">
+      <div class="pm-field" id="pmNameWrap">
+        <label for="pmAuthName" data-i18n="auth_name">Nombre</label>
+        <input id="pmAuthName" type="text" placeholder="Tu nombre" autocomplete="name">
+      </div>
+      <div class="pm-field">
+        <label for="pmAuthEmail" data-i18n="auth_email">Correo electrónico</label>
+        <input id="pmAuthEmail" type="email" required placeholder="tu@correo.com" autocomplete="email">
+      </div>
+      <div class="pm-field">
+        <label for="pmAuthPass" data-i18n="auth_pass">Contraseña</label>
+        <input id="pmAuthPass" type="password" required minlength="6" placeholder="••••••" autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn" style="width:100%" id="pmAuthSubmit" data-i18n="menu_register">Registrarse</button>
+      <p class="pm-auth-msg" id="pmAuthMsg"></p>
+    </form>
+  </div>
+</div>
 
 <header class="hero" id="top"><div class="wrap">
 <div>
-<span class="tag">Hecho en Lima, Perú · Datos reales</span>
-<h1>Encuentra el <em>máximo valor</em> con datos, no con humo.</h1>
-<p class="lead">Estadísticas por partido y liga, rachas de equipos y jugadores, y un radar diario de cruces con las métricas que importan. Porcentajes históricos verificables. Cero resultados garantizados.</p>
-<div class="cta"><a class="btn" href="#fixture">Ver partidos de hoy</a><a class="btn ghost" href="#ligas">Explorar estadísticas</a></div>
-<div class="kpis"><div><strong>6</strong>mercados analizados</div><div><strong>+120</strong>equipos seguidos</div><div><strong>Diario</strong>Actualización de Información</div></div>
+<span class="tag" data-i18n="hero_tag">Hecho en Lima, Perú · Datos reales</span>
+<h1 data-i18n-html="hero_title">Encuentra el <em>máximo valor</em> con datos, no con humo.</h1>
+<p class="lead" data-i18n="hero_lead">Estadísticas por partido y liga, rachas de equipos y jugadores, y un radar diario de cruces con las métricas que importan. Porcentajes históricos verificables. Cero resultados garantizados.</p>
+<div class="cta"><a class="btn" href="#fixture" data-i18n="hero_cta1">Ver partidos de hoy</a><a class="btn ghost" href="#ligas" data-i18n="hero_cta2">Explorar estadísticas</a></div>
+<div class="kpis"><div><strong>6</strong><span data-i18n="kpi_markets">mercados analizados</span></div><div><strong>+120</strong><span data-i18n="kpi_teams">equipos seguidos</span></div><div><strong data-i18n="kpi_daily">Diario</strong><span data-i18n="kpi_update">Actualización de Información</span></div></div>
 </div>
 
 </div>
@@ -145,23 +232,23 @@ body.view-sec .hero,body.view-sec #fixture{display:none}
 <section class="about"><div class="wrap">
 <div class="ab">
 <span class="top">Pick<b>Max</b><i>.</i></span>
-<div class="eyebrow">SOBRE PICKMAX</div>
-<h2>¿Qué es PickMax?</h2>
-<p>PickMax es la plataforma peruana de estadísticas de fútbol para leer el juego con datos. Cubre la Premier League, LaLiga, Serie A, Ligue 1 y Bundesliga, con el análisis de cada partido: goles, ambos marcan, córners, tarjetas, remates y la forma de cada equipo.</p>
-<p>Y va más allá: rachas por equipo y jugador, el Radar con los cruces más fuertes del día, rankings por liga y un fixture diario en hora de Lima.</p>
-<p>Una herramienta para analizar con criterio: sin ruido, solo datos reales.</p>
+<div class="eyebrow" data-i18n="about_eyebrow">SOBRE PICKMAX</div>
+<h2 data-i18n="about_title">¿Qué es PickMax?</h2>
+<p data-i18n="about_p1">PickMax es la plataforma peruana de estadísticas de fútbol para leer el juego con datos. Cubre la Premier League, LaLiga, Serie A, Ligue 1 y Bundesliga, con el análisis de cada partido: goles, ambos marcan, córners, tarjetas, remates y la forma de cada equipo.</p>
+<p data-i18n="about_p2">Y va más allá: rachas por equipo y jugador, el Radar con los cruces más fuertes del día, rankings por liga y un fixture diario en hora de Lima.</p>
+<p data-i18n="about_p3">Una herramienta para analizar con criterio: sin ruido, solo datos reales.</p>
 <div class="tags">
-<a href="#stats">Estadísticas</a><a href="#rachas">Rachas</a><a href="#radar">Radar</a><a href="#ligas">Ligas</a><a href="#fixture">Fixture</a><a href="#planes">Planes</a>
+<a href="#stats" data-i18n="nav_stats">Estadísticas</a><a href="#rachas" data-i18n="nav_streaks">Rachas</a><a href="#radar" data-i18n="nav_radar">Radar</a><a href="#ligas" data-i18n="nav_leagues">Ligas</a><a href="#fixture" data-i18n="nav_fixture">Fixture</a><a href="#planes" data-i18n="nav_plans">Planes</a>
 </div>
-<a class="btn" href="#stats">Ver más sobre PickMax →</a>
-<span class="bot">+40 LIGAS</span>
+<a class="btn" href="#stats" data-i18n="about_cta">Ver más sobre PickMax →</a>
+<span class="bot" data-i18n="about_bot">+40 LIGAS</span>
 </div>
 </div></section>
 <section class="sec2" id="fixture"><div class="wrap">
-<h2>Partidos de hoy y estadísticas</h2>
-<p class="sub">Elige el día y la región. Cada partido muestra de un vistazo los porcentajes históricos que más pesan. <span class="pill" id="fxNote">Cargando…</span></p>
+<h2 data-i18n="fx_title">Partidos de hoy y estadísticas</h2>
+<p class="sub"><span data-i18n="fx_sub">Elige el día y la región. Cada partido muestra de un vistazo los porcentajes históricos que más pesan.</span> <span class="pill" id="fxNote">Cargando…</span></p>
 <div class="dates" id="dts"></div>
-<div class="chips" id="regiones"><button class="on" data-r="all">Todas</button><button data-r="sur">Sudamérica</button><button data-r="eu">Europa</button><a href="#planes"><button>+600 ligas →</button></a></div>
+<div class="chips" id="regiones"><button class="on" data-r="all" data-i18n="reg_all">Todas</button><button data-r="sur" data-i18n="reg_sur">Sudamérica</button><button data-r="eu" data-i18n="reg_eu">Europa</button><a href="#planes"><button data-i18n="reg_more">+600 ligas →</button></a></div>
 <div id="fx"></div>
 </div></section>
 
@@ -462,5 +549,163 @@ sync();
 <script src="rachas.js"></script>
 <script src="remates.js"></script>
   <script src="estadisticas.js"></script>
+<script>
+(function(){
+  var I18N={
+    es:{
+      nav_settings:'Ajustes',nav_fixture:'Fixture',nav_leagues:'Ligas',nav_stats:'Estadísticas',nav_streaks:'Rachas',nav_radar:'Radar',nav_faq:'FAQ',nav_plans:'Planes',nav_cta:'Empezar gratis',
+      menu_account:'Cuenta',menu_register:'Registrarse',menu_login:'Iniciar sesión',menu_language:'Idioma',
+      auth_name:'Nombre',auth_email:'Correo electrónico',auth_pass:'Contraseña',
+      auth_ok_reg:'Cuenta registrada localmente para ',auth_ok_log:'Sesión iniciada como ',
+      hero_tag:'Hecho en Lima, Perú · Datos reales',
+      hero_title:'Encuentra el <em>máximo valor</em> con datos, no con humo.',
+      hero_lead:'Estadísticas por partido y liga, rachas de equipos y jugadores, y un radar diario de cruces con las métricas que importan. Porcentajes históricos verificables. Cero resultados garantizados.',
+      hero_cta1:'Ver partidos de hoy',hero_cta2:'Explorar estadísticas',
+      kpi_markets:'mercados analizados',kpi_teams:'equipos seguidos',kpi_daily:'Diario',kpi_update:'Actualización de Información',
+      about_eyebrow:'SOBRE PICKMAX',about_title:'¿Qué es PickMax?',
+      about_p1:'PickMax es la plataforma peruana de estadísticas de fútbol para leer el juego con datos. Cubre la Premier League, LaLiga, Serie A, Ligue 1 y Bundesliga, con el análisis de cada partido: goles, ambos marcan, córners, tarjetas, remates y la forma de cada equipo.',
+      about_p2:'Y va más allá: rachas por equipo y jugador, el Radar con los cruces más fuertes del día, rankings por liga y un fixture diario en hora de Lima.',
+      about_p3:'Una herramienta para analizar con criterio: sin ruido, solo datos reales.',
+      about_cta:'Ver más sobre PickMax →',about_bot:'+40 LIGAS',
+      fx_title:'Partidos de hoy y estadísticas',
+      fx_sub:'Elige el día y la región. Cada partido muestra de un vistazo los porcentajes históricos que más pesan.',
+      reg_all:'Todas',reg_sur:'Sudamérica',reg_eu:'Europa',reg_more:'+600 ligas →'
+    },
+    en:{
+      nav_settings:'Settings',nav_fixture:'Fixtures',nav_leagues:'Leagues',nav_stats:'Stats',nav_streaks:'Streaks',nav_radar:'Radar',nav_faq:'FAQ',nav_plans:'Plans',nav_cta:'Start free',
+      menu_account:'Account',menu_register:'Sign up',menu_login:'Log in',menu_language:'Language',
+      auth_name:'Name',auth_email:'Email',auth_pass:'Password',
+      auth_ok_reg:'Account registered locally for ',auth_ok_log:'Signed in as ',
+      hero_tag:'Made in Lima, Peru · Real data',
+      hero_title:'Find the <em>maximum value</em> with data, not hype.',
+      hero_lead:'Match and league stats, team and player streaks, and a daily matchup radar with the metrics that matter. Verifiable historical percentages. Zero guaranteed outcomes.',
+      hero_cta1:"See today's matches",hero_cta2:'Explore stats',
+      kpi_markets:'markets analyzed',kpi_teams:'teams tracked',kpi_daily:'Daily',kpi_update:'Data updates',
+      about_eyebrow:'ABOUT PICKMAX',about_title:'What is PickMax?',
+      about_p1:'PickMax is the Peruvian football statistics platform built to read the game with data. It covers the Premier League, LaLiga, Serie A, Ligue 1, and Bundesliga with match-by-match analysis: goals, BTTS, corners, cards, shots, and team form.',
+      about_p2:'And it goes further: team and player streaks, the Radar with the strongest daily matchups, league rankings, and a daily fixture in Lima time.',
+      about_p3:'A tool to analyze with criteria: no noise, just real data.',
+      about_cta:'More about PickMax →',about_bot:'+40 LEAGUES',
+      fx_title:"Today's matches & stats",
+      fx_sub:'Pick a day and region. Each match highlights the historical percentages that matter most.',
+      reg_all:'All',reg_sur:'South America',reg_eu:'Europe',reg_more:'+600 leagues →'
+    },
+    pt:{
+      nav_settings:'Configurações',nav_fixture:'Jogos',nav_leagues:'Ligas',nav_stats:'Estatísticas',nav_streaks:'Sequências',nav_radar:'Radar',nav_faq:'FAQ',nav_plans:'Planos',nav_cta:'Começar grátis',
+      menu_account:'Conta',menu_register:'Cadastrar-se',menu_login:'Entrar',menu_language:'Idioma',
+      auth_name:'Nome',auth_email:'E-mail',auth_pass:'Senha',
+      auth_ok_reg:'Conta cadastrada localmente para ',auth_ok_log:'Sessão iniciada como ',
+      hero_tag:'Feito em Lima, Peru · Dados reais',
+      hero_title:'Encontre o <em>máximo valor</em> com dados, não com fumaça.',
+      hero_lead:'Estatísticas por jogo e liga, sequências de times e jogadores e um radar diário de confrontos com as métricas que importam. Percentuais históricos verificáveis. Zero resultados garantidos.',
+      hero_cta1:'Ver jogos de hoje',hero_cta2:'Explorar estatísticas',
+      kpi_markets:'mercados analisados',kpi_teams:'times acompanhados',kpi_daily:'Diário',kpi_update:'Atualização de dados',
+      about_eyebrow:'SOBRE O PICKMAX',about_title:'O que é o PickMax?',
+      about_p1:'PickMax é a plataforma peruana de estatísticas de futebol para ler o jogo com dados. Cobre Premier League, LaLiga, Serie A, Ligue 1 e Bundesliga com análise de cada partida: gols, ambos marcam, escanteios, cartões, chutes e fase de cada equipe.',
+      about_p2:'E vai além: sequências por equipe e jogador, o Radar com os confrontos mais fortes do dia, rankings por liga e uma agenda diária no horário de Lima.',
+      about_p3:'Uma ferramenta para analisar com critério: sem ruído, apenas dados reais.',
+      about_cta:'Ver mais sobre o PickMax →',about_bot:'+40 LIGAS',
+      fx_title:'Jogos de hoje e estatísticas',
+      fx_sub:'Escolha o dia e a região. Cada partida mostra os percentuais históricos mais relevantes.',
+      reg_all:'Todas',reg_sur:'América do Sul',reg_eu:'Europa',reg_more:'+600 ligas →'
+    }
+  };
+  var wrap=document.getElementById('pmSettings');
+  var btn=document.getElementById('pmSetBtn');
+  var modal=document.getElementById('pmAuthModal');
+  var tabReg=document.getElementById('pmTabReg');
+  var tabLog=document.getElementById('pmTabLog');
+  var nameWrap=document.getElementById('pmNameWrap');
+  var authTitle=document.getElementById('pmAuthTitle');
+  var authSubmit=document.getElementById('pmAuthSubmit');
+  var authMsg=document.getElementById('pmAuthMsg');
+  var authMode='register';
+  var curLang=localStorage.getItem('pm_lang')||'es';
+  if(!I18N[curLang])curLang='es';
+
+  function applyLang(lang){
+    if(!I18N[lang])return;
+    curLang=lang;
+    localStorage.setItem('pm_lang',lang);
+    document.documentElement.lang=lang;
+    var dict=I18N[lang];
+    document.querySelectorAll('[data-i18n]').forEach(function(el){
+      var k=el.getAttribute('data-i18n');
+      if(dict[k]!=null)el.textContent=dict[k];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function(el){
+      var k=el.getAttribute('data-i18n-html');
+      if(dict[k]!=null)el.innerHTML=dict[k];
+    });
+    document.querySelectorAll('[data-lang]').forEach(function(b){
+      b.classList.toggle('active',b.getAttribute('data-lang')===lang);
+    });
+    setAuthMode(authMode);
+  }
+
+  function closeMenu(){
+    wrap.classList.remove('open');
+    btn.setAttribute('aria-expanded','false');
+  }
+
+  function setAuthMode(mode){
+    authMode=mode;
+    var dict=I18N[curLang];
+    var isReg=mode==='register';
+    tabReg.classList.toggle('on',isReg);
+    tabLog.classList.toggle('on',!isReg);
+    nameWrap.style.display=isReg?'block':'none';
+    authTitle.textContent=isReg?dict.menu_register:dict.menu_login;
+    authSubmit.textContent=isReg?dict.menu_register:dict.menu_login;
+    authMsg.textContent='';
+  }
+
+  function openAuth(mode){
+    closeMenu();
+    setAuthMode(mode);
+    modal.classList.add('open');
+  }
+
+  btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    var open=wrap.classList.toggle('open');
+    btn.setAttribute('aria-expanded',open?'true':'false');
+  });
+
+  document.addEventListener('click',function(e){
+    if(!wrap.contains(e.target))closeMenu();
+  });
+
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){
+      closeMenu();
+      modal.classList.remove('open');
+    }
+  });
+
+  document.getElementById('pmOptRegister').addEventListener('click',function(){openAuth('register');});
+  document.getElementById('pmOptLogin').addEventListener('click',function(){openAuth('login');});
+  tabReg.addEventListener('click',function(){setAuthMode('register');});
+  tabLog.addEventListener('click',function(){setAuthMode('login');});
+  document.getElementById('pmAuthClose').addEventListener('click',function(){modal.classList.remove('open');});
+  modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('open');});
+
+  document.getElementById('pmAuthForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var email=document.getElementById('pmAuthEmail').value.trim();
+    var dict=I18N[curLang];
+    authMsg.textContent=(authMode==='register'?dict.auth_ok_reg:dict.auth_ok_log)+email;
+  });
+
+  document.querySelectorAll('[data-lang]').forEach(function(b){
+    b.addEventListener('click',function(){
+      applyLang(b.getAttribute('data-lang'));
+      closeMenu();
+    });
+  });
+
+  applyLang(curLang);
+})();
+</script>
 </body>
 </html>
