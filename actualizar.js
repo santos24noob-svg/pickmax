@@ -138,12 +138,89 @@ function calcular(filas, equipos, sinPareja) {
 
 const equipoLite = (t) => ({ shortName: t.shortName, name: t.name, crest: t.crest });
 
+// Calcula métricas básicas (goles, +2.5, BTTS) desde partidos finalizados cuando no hay CSV
+function statsDesdePartidos(ms) {
+  const T = {};
+  const get = (k) => T[k] || (T[k] = { pj: 0, o25: 0, bt: 0, gf: 0, ga: 0 });
+  for (const m of ms) {
+    if (m.status !== 'FINISHED' || m.score?.fullTime?.home == null || m.score?.fullTime?.away == null) continue;
+    const gh = Number(m.score.fullTime.home), ga = Number(m.score.fullTime.away);
+    const kh = m.homeTeam.shortName || m.homeTeam.name, ka = m.awayTeam.shortName || m.awayTeam.name;
+    for (const [k, gf, gc] of [[kh, gh, ga], [ka, ga, gh]]) {
+      const t = get(k);
+      t.pj++; t.gf += gf; t.ga += gc;
+      if (gf + gc > 2) t.o25++;
+      if (gf > 0 && gc > 0) t.bt++;
+    }
+  }
+  const stats = {};
+  for (const [k, t] of Object.entries(T)) {
+    stats[k] = { pj: t.pj, o25: Math.round((100 * t.o25) / t.pj), bt: Math.round((100 * t.bt) / t.pj), g: +(t.gf / t.pj).toFixed(2), gc: +(t.ga / t.pj).toFixed(2) };
+  }
+  return { stats, kpi: { c: null, t: null } };
+}
+
+const ESPN_COPAS = { EL: 'uefa.europa', ECL: 'uefa.europa.conf' };
+const ESPN_ST = { STATUS_FULL_TIME: 'FINISHED', STATUS_IN_PROGRESS: 'IN_PLAY', STATUS_FIRST_HALF: 'IN_PLAY', STATUS_SECOND_HALF: 'IN_PLAY', STATUS_HALFTIME: 'PAUSED', STATUS_POSTPONED: 'POSTPONED', STATUS_CANCELED: 'CANCELLED' };
+
+async function cargarEspn(slug, prevMatches) {
+  const stRes = await fetch('https://site.api.espn.com/apis/v2/sports/soccer/' + slug + '/standings');
+  if (!stRes.ok) throw new Error('ESPN standings ' + stRes.status);
+  const stJson = await stRes.json();
+  const entries = stJson.children?.[0]?.standings?.entries || [];
+  const val = (e, name) => Number((e.stats || []).find((s) => s.name === name)?.value || 0);
+  const table = entries.map((e, i) => ({
+    position: val(e, 'rank') || (i + 1),
+    team: { shortName: e.team.shortDisplayName || e.team.displayName, name: e.team.displayName, crest: e.team.logos?.[0]?.href || '' },
+    playedGames: val(e, 'gamesPlayed'), won: val(e, 'wins'), draw: val(e, 'ties'), lost: val(e, 'losses'),
+    goalsFor: val(e, 'pointsFor'), goalsAgainst: val(e, 'pointsAgainst'), goalDifference: val(e, 'pointDifferential'), points: val(e, 'points')
+  }));
+
+  const map = new Map();
+  for (const pm of prevMatches || []) {
+    map.set(pm.utcDate + '|' + pm.homeTeam.name + '|' + pm.awayTeam.name, pm);
+  }
+  // Consulta la jornada actual y una ventana de fechas recientes/próximas
+  const urls = ['https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard'];
+  for (let d = -10; d <= 10; d++) {
+    const dt = new Date(Date.now() + d * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
+    urls.push('https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard?dates=' + dt);
+  }
+  for (const u of urls) {
+    try {
+      const r = await fetch(u);
+      if (!r.ok) continue;
+      const j = await r.json();
+      for (const ev of j.events || []) {
+        const comp = ev.competitions?.[0];
+        const hc = comp?.competitors?.find((c) => c.homeAway === 'home');
+        const ac = comp?.competitors?.find((c) => c.homeAway === 'away');
+        if (!hc || !ac) continue;
+        const status = ESPN_ST[ev.status?.type?.name] || 'SCHEDULED';
+        const hasScore = status === 'FINISHED' || status === 'IN_PLAY' || status === 'PAUSED';
+        const m = {
+          matchday: Number(ev.week?.number || 1),
+          utcDate: ev.date,
+          status,
+          score: { fullTime: hasScore ? { home: Number(hc.score), away: Number(ac.score) } : { home: null, away: null } },
+          homeTeam: { shortName: hc.team.shortDisplayName || hc.team.displayName, name: hc.team.displayName, crest: hc.team.logo || '' },
+          awayTeam: { shortName: ac.team.shortDisplayName || ac.team.displayName, name: ac.team.displayName, crest: ac.team.logo || '' }
+        };
+        map.set(m.utcDate + '|' + m.homeTeam.name + '|' + m.awayTeam.name, m);
+      }
+    } catch (_) { /* ignora día individual si falla */ }
+  }
+  const ms = [...map.values()].sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+  const { stats, kpi } = statsDesdePartidos(ms);
+  return { standings: { season: { startDate: YR + '-09-01' }, standings: [{ table }] }, matches: { matches: ms }, scorers: null, stats, kpi };
+}
+
 (async () => {
   let previo = {};
   try { previo = JSON.parse(fs.readFileSync('datos_ligas.json', 'utf8')); } catch (e) { /* primera vez */ }
   const out = { actualizado: new Date().toISOString() };
 
-  for (const [code, csvCode] of Object.entries(LIGAS)) {
+  for (const [code, csvCode] of Object.entries({ ...LIGAS, CL: null })) {
     console.log('→', code, 'temporada', YR);
     try {
       const standings = await fd('/competitions/' + code + '/standings?season=' + YR);
@@ -151,31 +228,42 @@ const equipoLite = (t) => ({ shortName: t.shortName, name: t.name, crest: t.cres
       let scorers = null;
       try { scorers = await fd('/competitions/' + code + '/scorers?limit=20&season=' + YR); } catch (e) { console.warn('  sin goleadores:', e.message); }
 
-      const equipos = standings.standings[0].table.map((x) => ({
-        key: x.team.shortName || x.team.name,
-        cands: [norm(x.team.name), norm(x.team.shortName || '')].filter(Boolean)
+      const msClean = matches.matches.map((m) => ({
+        matchday: m.matchday, utcDate: m.utcDate, status: m.status,
+        score: { fullTime: m.score.fullTime },
+        homeTeam: equipoLite(m.homeTeam), awayTeam: equipoLite(m.awayTeam)
       }));
-      let stats = {}, kpi = {};
-      const sinPareja = new Set();
-      try { ({ stats, kpi } = calcular(await csv(csvCode), equipos, sinPareja)); } catch (e) { console.warn('  sin estadísticas de partido:', e.message); }
-      if (sinPareja.size) console.warn('  ⚠ Equipos sin pareja (agrégalos a ALIAS):', [...sinPareja].join(', '));
 
-      out[code] = {
-        standings,
-        matches: {
-          matches: matches.matches.map((m) => ({
-            matchday: m.matchday, utcDate: m.utcDate, status: m.status,
-            score: { fullTime: m.score.fullTime },
-            homeTeam: equipoLite(m.homeTeam), awayTeam: equipoLite(m.awayTeam)
-          }))
-        },
-        scorers, stats, kpi
-      };
+      let stats = {}, kpi = {};
+      if (csvCode) {
+        const equipos = standings.standings[0].table.map((x) => ({
+          key: x.team.shortName || x.team.name,
+          cands: [norm(x.team.name), norm(x.team.shortName || '')].filter(Boolean)
+        }));
+        const sinPareja = new Set();
+        try { ({ stats, kpi } = calcular(await csv(csvCode), equipos, sinPareja)); } catch (e) { console.warn('  sin estadísticas de partido:', e.message); }
+        if (sinPareja.size) console.warn('  ⚠ Equipos sin pareja (agrégalos a ALIAS):', [...sinPareja].join(', '));
+      } else {
+        ({ stats, kpi } = statsDesdePartidos(msClean));
+      }
+
+      out[code] = { standings, matches: { matches: msClean }, scorers, stats, kpi };
     } catch (e) {
       console.warn('  ✗ ' + code + ' falló (' + e.message + '). Se conservan los datos anteriores.');
       if (previo[code]) out[code] = previo[code];
     }
   }
+
+  for (const [code, slug] of Object.entries(ESPN_COPAS)) {
+    console.log('→', code, '(ESPN:', slug + ')');
+    try {
+      out[code] = await cargarEspn(slug, previo[code]?.matches?.matches);
+    } catch (e) {
+      console.warn('  ✗ ' + code + ' falló (' + e.message + '). Se conservan los datos anteriores.');
+      if (previo[code]) out[code] = previo[code];
+    }
+  }
+
   fs.writeFileSync('datos_ligas.json', JSON.stringify(out));
   console.log('Listo: datos_ligas.json');
 })();
