@@ -55,7 +55,7 @@ const ALIAS = {
   'wolves': 'wolverhampton', 'ath madrid': 'atletico', 'ath bilbao': 'athletic', 'sociedad': 'real sociedad',
   'vallecano': 'rayo', 'espanol': 'espanyol', 'inter': 'internazionale', 'paris sg': 'paris saint germain',
   'st etienne': 'saint etienne', 'mgladbach': 'monchengladbach', 'ein frankfurt': 'frankfurt',
-  'fc koln': 'koln', 'bayern munich': 'bayern', 'rennes': 'rennais'
+  'fc koln': 'koln', 'bayern munich': 'bayern'
 };
 
 function emparejar(nombreCsv, equipos) {
@@ -95,10 +95,18 @@ function calcular(filas, equipos, sinPareja) {
       if (gf + gc > 2) t.o25++;
       if (gf > 0 && gc > 0) t.bt++;
       for (const s of STATS) { sumar(t, CLAVES[s][0], num(r[m + s])); sumar(t, CLAVES[s][1], num(r[o + s])); }
-           sumar(t, 't', tarj(r, m)); sumar(t, 'tr', tarj(r, o));
+      sumar(t, 't', tarj(r, m)); sumar(t, 'tr', tarj(r, o));
       // remates por condición: local (L) o visita (V)
       sumar(t, m === 'H' ? 'sL' : 'sV', num(r[m + 'S']));
       sumar(t, m === 'H' ? 'saL' : 'saV', num(r[o + 'S']));
+      // tiros al arco por condición: local (L) o visita (V)
+      sumar(t, m === 'H' ? 'stL' : 'stV', num(r[m + 'ST']));
+      sumar(t, m === 'H' ? 'staL' : 'staV', num(r[o + 'ST']));
+      // córners, faltas y tarjetas por condición: local (L) o visita (V)
+      const cond = m === 'H' ? 'L' : 'V';
+      sumar(t, 'c' + cond, num(r[m + 'C'])); sumar(t, 'ca' + cond, num(r[o + 'C']));
+      sumar(t, 'fa' + cond, num(r[m + 'F'])); sumar(t, 'fas' + cond, num(r[o + 'F']));
+      sumar(t, 't' + cond, tarj(r, m)); sumar(t, 'tr' + cond, tarj(r, o));
     }
     const c = num(r.HC) + num(r.AC), t = tarj(r, 'H') + tarj(r, 'A');
     if (Number.isFinite(c)) { K.c[0] += c; K.c[1]++; }
@@ -108,11 +116,20 @@ function calcular(filas, equipos, sinPareja) {
   const stats = {};
   for (const [k, t] of Object.entries(T)) {
     const o = { pj: t.pj, o25: Math.round((100 * t.o25) / t.pj), bt: Math.round((100 * t.bt) / t.pj), g: +(t.gf / t.pj).toFixed(2), gc: +(t.ga / t.pj).toFixed(2) };
-        for (const c of ['s', 'sa', 'st', 'sta', 'c', 'ca', 'fa', 'fas', 'of', 'ofr', 't', 'tr', 'sL', 'saL', 'sV', 'saV']) {
+    for (const c of ['s', 'sa', 'st', 'sta', 'c', 'ca', 'fa', 'fas', 'of', 'ofr', 't', 'tr', 'sL', 'saL', 'sV', 'saV', 'stL', 'staL', 'stV', 'staV',
+      'cL', 'caL', 'cV', 'caV', 'faL', 'fasL', 'faV', 'fasV', 'tL', 'trL', 'tV', 'trV']) {
       if (t.cnt[c]) o[c] = +(t.sum[c] / t.cnt[c]).toFixed(2);
     }
     if (t.cnt.sL) o.pjL = t.cnt.sL;
     if (t.cnt.sV) o.pjV = t.cnt.sV;
+    if (t.cnt.stL) o.pjStL = t.cnt.stL; // partidos con datos de tiros al arco
+    if (t.cnt.stV) o.pjStV = t.cnt.stV;
+    if (t.cnt.cL) o.pjCL = t.cnt.cL; // partidos con datos de córners
+    if (t.cnt.cV) o.pjCV = t.cnt.cV;
+    if (t.cnt.faL) o.pjFL = t.cnt.faL; // partidos con datos de faltas
+    if (t.cnt.faV) o.pjFV = t.cnt.faV;
+    if (t.cnt.tL) o.pjTL = t.cnt.tL; // partidos con datos de tarjetas
+    if (t.cnt.tV) o.pjTV = t.cnt.tV;
     stats[k] = o;
   }
   const kpi = { c: K.c[1] ? +(K.c[0] / K.c[1]).toFixed(2) : null, t: K.t[1] ? +(K.t[0] / K.t[1]).toFixed(2) : null };
