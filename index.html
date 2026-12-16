@@ -104,7 +104,7 @@ details{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 @media(max-width:860px){.hero .wrap,.panel,.photos{grid-template-columns:1fr}nav ul{display:none}.hero{padding-top:36px}}
 #fixture,#ligas,#faq,#planes{display:none}
 #fixture.open,#ligas.open,#faq.open,#planes.open{display:block}
-body.view-sec .hero,body.view-sec .about,body.hide-about .about{display:none}
+body.view-sec .hero,body.view-sec .about,body.view-sec #hoy,body.hide-about .about,body.hide-about #hoy{display:none}
   .hero .wrap{grid-template-columns:1fr;justify-items:center;text-align:center}
 .hero .wrap > div:first-child{max-width:720px}
 .hero .cta,.hero .kpis{justify-content:center}
@@ -198,6 +198,16 @@ html.light .pm-menu{box-shadow:0 16px 40px rgba(14,27,21,.14)}
 .lg-flag{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);font-size:.74rem;font-weight:600;color:var(--tx);vertical-align:middle}
 .lg-flag svg{width:16px;height:11px;border-radius:2px;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
 .lghd{padding-left:14px;border-left:4px solid var(--em);border-radius:4px}
+.hoy-dates{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px}
+.hoy-dates button{font:inherit;cursor:pointer;background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:11px;padding:9px 15px;white-space:nowrap;text-align:center;min-width:64px;transition:.15s}
+.hoy-dates button small{display:block;font-size:.76rem}
+.hoy-dates button b{display:block;color:var(--tx);font-size:.82rem;margin-top:2px}
+.hoy-dates button.on{background:var(--em);border-color:var(--em);color:#04150e}
+.hoy-dates button.on b,.hoy-dates button.on small{color:#04150e}
+html.light .hoy-dates button.on{background:var(--tx);border-color:var(--tx);color:#fff}
+html.light .hoy-dates button.on b,html.light .hoy-dates button.on small{color:#fff}
+.hoy-search{width:100%;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit;font-size:.92rem;margin-bottom:16px}
+.hoy-search:focus{outline:none;border-color:var(--em)}
 </style>
 </head>
 <body>
@@ -268,12 +278,19 @@ html.light .pm-menu{box-shadow:0 16px 40px rgba(14,27,21,.14)}
 <span class="tag" data-i18n="hero_tag">Hecho en Lima, Perú · Datos reales</span>
 <h1 data-i18n-html="hero_title">Encuentra el <em>máximo valor</em> con datos, no con humo.</h1>
 <p class="lead" data-i18n="hero_lead">Estadísticas por partido y liga, rachas de equipos y jugadores, y un radar diario de cruces con las métricas que importan. Porcentajes históricos verificables. Cero resultados garantizados.</p>
-<div class="cta"><a class="btn" href="#fixture" data-i18n="hero_cta1">Ver partidos de hoy</a><a class="btn ghost" href="#ligas" data-i18n="hero_cta2">Explorar estadísticas</a></div>
+<div class="cta"><a class="btn" href="#hoy" data-i18n="hero_cta1">Ver partidos de hoy</a><a class="btn ghost" href="#ligas" data-i18n="hero_cta2">Explorar estadísticas</a></div>
 <div class="kpis"><div><strong>6</strong><span data-i18n="kpi_markets">mercados analizados</span></div><div><strong>+120</strong><span data-i18n="kpi_teams">equipos seguidos</span></div><div><strong data-i18n="kpi_daily">Diario</strong><span data-i18n="kpi_update">Actualización de Información</span></div></div>
 </div>
 
 </div>
 </div></header>
+<section class="sec2" id="hoy"><div class="wrap">
+<h2 data-i18n="hoy_title">Partidos de hoy y estadísticas de fútbol</h2>
+<p class="sub" data-i18n="hoy_sub">Consulta los partidos del día con datos en tiempo real. Analiza estadísticas de cada encuentro, cruza métricas de forma y rendimiento para tomar mejores decisiones.</p>
+<div class="hoy-dates" id="hoyDts"></div>
+<input type="search" class="hoy-search" id="hoyQ" placeholder="Buscar equipo o liga..." data-i18n-ph="hoy_search">
+<div id="hoyFx" class="fx-list"></div>
+</div></section>
 <section class="about"><div class="wrap">
 <div class="ab">
 <span class="top">Pick<b>Max</b><i>.</i></span>
@@ -639,6 +656,50 @@ $('fx').addEventListener('change',function(e){
   draw();
 });
 $('regiones').addEventListener('click',function(e){if(e.target.closest('button[data-r]'))draw()});
+/* Sección Partidos de hoy (#hoy) antes de ¿Qué es PickMax? */
+var HOY_DAY=null,HOY_Q='',HOY_OPEN={};
+function hoyIso(d){return new Date(d).toLocaleDateString('en-CA',{timeZone:TZ})}
+var HOY_DS=[];for(var o=-1;o<=12;o++){var t=new Date(Date.now()+o*864e5);HOY_DS.push({i:hoyIso(t),w:o===-1?'Ayer':o===0?'Hoy':o===1?'Mañana':t.toLocaleDateString('es-PE',{timeZone:TZ,weekday:'short'}).replace('.',''),d:t.toLocaleDateString('es-PE',{timeZone:TZ,day:'2-digit',month:'2-digit'})})}
+HOY_DAY=HOY_DS[1].i;
+function drawHoyStrip(){var el=$('hoyDts');if(!el)return;el.innerHTML=HOY_DS.map(function(d){return '<button type="button" data-hday="'+d.i+'"'+(d.i===HOY_DAY?' class="on"':'')+'><small>'+d.w+'</small><b>'+d.d+'</b></button>'}).join('')}
+function drawHoy(){
+  var box=$('hoyFx');if(!box)return;
+  if(!P){box.innerHTML='<p class="sub">Cargando partidos de hoy…</p>';return}
+  var q=HOY_Q.trim().toLowerCase();
+  var h=Object.keys(N).map(function(c){
+    var L=P.L[c];if(!L)return'';
+    var ms=(L.ms||[]).filter(function(m){
+      if(hoyIso(m.d)!==HOY_DAY)return false;
+      if(!q)return true;
+      return N[c].toLowerCase().indexOf(q)!==-1||m.H.n.toLowerCase().indexOf(q)!==-1||m.A.n.toLowerCase().indexOf(q)!==-1;
+    }).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
+    if(!ms.length)return'';
+    var o=[].filter.call($('selL').options,function(x){return x.value===N[c]})[0]||{dataset:{}};
+    var isOpen=HOY_OPEN[c]!==false;
+    var mt=META[c];
+    return '<div class="fx-acc'+(isOpen?' open':'')+'" style="border-left:4px solid '+(mt?mt.ac:'var(--em)')+'">'+
+      '<button type="button" class="fx-hd" data-hlg="'+c+'" aria-expanded="'+(isOpen?'true':'false')+'">'+
+        '<div class="fx-hd-l"><img data-i="'+(o.dataset.i||c)+'" onerror="lf(this)" src="'+(o.dataset.url||'')+'" alt="">'+
+          '<div class="fx-hd-t"><strong>'+N[c]+'</strong>'+(mt?'<span class="lg-flag">'+mt.f+'<span>'+mt.c+'</span></span>':'')+'<span>Jornada '+ms[0].md+' · '+ms.length+' partidos</span></div>'+
+        '</div>'+
+        '<svg class="fx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>'+
+      '</button>'+
+      '<div class="fx-body"><div class="fx-rows">'+ms.map(function(m){return rowHtml(m,L.stats)}).join('')+'</div></div>'+
+    '</div>';
+  }).join('');
+  box.innerHTML=h||'<p class="sub">No hay partidos programados para este día'+(q?' con esa búsqueda':'')+'. Prueba otra fecha arriba.</p>';
+}
+var _origReady=ready;
+ready=function(){
+  _origReady();
+  var has=function(i){return Object.keys(N).some(function(c){return P.L[c]&&P.L[c].ms.some(function(m){return hoyIso(m.d)===i})})};
+  if(!ready.h){ready.h=1;var f=HOY_DS.filter(function(d,k){return k>=1&&has(d.i)})[0];if(f)HOY_DAY=f.i}
+  drawHoyStrip();drawHoy();
+};
+if($('hoyDts'))$('hoyDts').addEventListener('click',function(e){var b=e.target.closest('[data-hday]');if(!b)return;HOY_DAY=b.getAttribute('data-hday');drawHoyStrip();drawHoy()});
+if($('hoyQ'))$('hoyQ').addEventListener('input',function(e){HOY_Q=e.target.value;drawHoy()});
+if($('hoyFx'))$('hoyFx').addEventListener('click',function(e){var b=e.target.closest('[data-hlg]');if(!b)return;var c=b.getAttribute('data-hlg');HOY_OPEN[c]=HOY_OPEN[c]===false;drawHoy()});
+drawHoyStrip();drawHoy();
 document.addEventListener('pmdata',ready);draw();if(window.PMD)ready();
 setTimeout(function(){if(!P){$('fx').innerHTML='<p class="sub">No se encontró datos_ligas.json. Ejecuta actualizar.js y sube el archivo, o cárgalo con el botón de la sección Ligas.</p>';$('fxNote').textContent='Sin datos'}},5000);
 })();
@@ -688,6 +749,9 @@ sync();
       about_cta:'Ver más sobre PickMax →',about_bot:'+40 LIGAS',
       fx_title:'Partidos de hoy y estadísticas',
       fx_sub:'Elige una liga para ver todos los partidos de todas las jornadas de esta temporada.',
+      hoy_title:'Partidos de hoy y estadísticas de fútbol',
+      hoy_sub:'Consulta los partidos del día con datos en tiempo real. Analiza estadísticas de cada encuentro, cruza métricas de forma y rendimiento para tomar mejores decisiones.',
+      hoy_search:'Buscar equipo o liga...',
       reg_all:'Todas',reg_sur:'Sudamérica',reg_eu:'Europa',reg_more:'+600 ligas →'
     },
     en:{
@@ -707,6 +771,9 @@ sync();
       about_cta:'More about PickMax →',about_bot:'+40 LEAGUES',
       fx_title:"Today's matches & stats",
       fx_sub:'Pick a league to view all matches across every matchday this season.',
+      hoy_title:"Today's matches & football stats",
+      hoy_sub:'Check daily matches with real-time data. Analyze match stats, form and performance metrics to make better decisions.',
+      hoy_search:'Search team or league...',
       reg_all:'All',reg_sur:'South America',reg_eu:'Europe',reg_more:'+600 leagues →'
     },
     pt:{
@@ -726,6 +793,9 @@ sync();
       about_cta:'Ver mais sobre o PickMax →',about_bot:'+40 LIGAS',
       fx_title:'Jogos de hoje e estatísticas',
       fx_sub:'Escolha uma liga para ver todos os jogos de todas as rodadas desta temporada.',
+      hoy_title:'Jogos de hoje e estatísticas de futebol',
+      hoy_sub:'Confira os jogos do dia com dados em tempo real. Analise estatísticas de cada partida e métricas de desempenho para tomar melhores decisões.',
+      hoy_search:'Buscar time ou liga...',
       reg_all:'Todas',reg_sur:'América do Sul',reg_eu:'Europa',reg_more:'+600 ligas →'
     }
   };
@@ -755,6 +825,10 @@ sync();
     document.querySelectorAll('[data-i18n-html]').forEach(function(el){
       var k=el.getAttribute('data-i18n-html');
       if(dict[k]!=null)el.innerHTML=dict[k];
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach(function(el){
+      var k=el.getAttribute('data-i18n-ph');
+      if(dict[k]!=null)el.placeholder=dict[k];
     });
     document.querySelectorAll('[data-lang]').forEach(function(b){
       b.classList.toggle('active',b.getAttribute('data-lang')===lang);
