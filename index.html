@@ -465,37 +465,33 @@ document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function
 var cl=$('chipsL'),so=$('selL');Array.prototype.forEach.call(so.options,function(o,i){var m=LG_META[o.value],b=document.createElement('button');b.className='cl'+(i===0?' on':'');b.innerHTML=`<img src='${o.dataset.url}' alt='' onerror='this.remove()'>${o.value}${m?' <span class="lg-flag" style="padding:2px 6px;font-size:.68rem">'+m.f+'</span>':''}`;b.onclick=function(){so.selectedIndex=i;Array.prototype.forEach.call(cl.children,function(x){x.classList.remove('on')});b.classList.add('on');so.onchange()};cl.appendChild(b)});
 syncLgMeta();build();render();probe().then(go);
 $('fj').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);setLoc(j);$('fjn').textContent='JSON CARGADO · '+Object.keys(LOC.L).length+' LIGAS';go()}catch(e){$('fjn').textContent='ARCHIVO NO VÁLIDO'}};rd.readAsText(f)};
-  /* Módulo de tarjetas Tiros al Arco (GRAL / LOCAL / VISITA) */
+  /* Módulo de tarjetas comparativas (GRAL / LOCAL / VISITA) para Remates Totales y Tiros al Arco */
 var taMode = { fav: 'gral', con: 'gral' };
+var STAT_CARD_CFG = {
+  'Tiros al Arco': { k: 'st', ka: 'sta', pjL: 'pjStL', pjV: 'pjStV', unit: 'tiros al arco/pdo', tFav: 'Mayor promedio de tiros al arco', sFav: 'Equipos con más disparos a puerta por partido', tCon: 'Más tiros al arco recibe', sCon: 'Equipos que más disparos a puerta conceden por partido', ratio: 0.42 },
+  'Remates Totales': { k: 's', ka: 'sa', pjL: 'pjL', pjV: 'pjV', unit: 'remates/pdo', tFav: 'Mayor promedio de remates totales', sFav: 'Equipos con más remates totales por partido', tCon: 'Más remates totales recibe', sCon: 'Equipos que más remates totales conceden por partido', ratio: 1 }
+};
 
-function getTaData(side, mode) {
+function getTaData(side, mode, cfg) {
   if (LV && LV.stats) {
     return LV.table.map(function(x) {
       var s = LV.stats[x.t.n] || {};
-      var valFav = mode === 'local' ? (s.stL !== undefined ? s.stL : s.st_h !== undefined ? s.st_h : s.st) : mode === 'visita' ? (s.stV !== undefined ? s.stV : s.st_a !== undefined ? s.st_a : s.st) : s.st;
-      var valCon = mode === 'local' ? (s.staL !== undefined ? s.staL : s.sta_h !== undefined ? s.sta_h : s.sta) : mode === 'visita' ? (s.staV !== undefined ? s.staV : s.sta_a !== undefined ? s.sta_a : s.sta) : s.sta;
-      var pj = mode === 'local' ? (s.pjStL || s.pj_h || Math.ceil((s.pj || x.pj) / 2)) : mode === 'visita' ? (s.pjStV || s.pj_a || Math.floor((s.pj || x.pj) / 2)) : (s.pj || x.pj);
-      return {
-        t: x.t,
-        pj: pj,
-        val: side === 'fav' ? valFav : valCon
-      };
+      var valFav = mode === 'local' ? (s[cfg.k + 'L'] !== undefined ? s[cfg.k + 'L'] : s[cfg.k]) : mode === 'visita' ? (s[cfg.k + 'V'] !== undefined ? s[cfg.k + 'V'] : s[cfg.k]) : s[cfg.k];
+      var valCon = mode === 'local' ? (s[cfg.ka + 'L'] !== undefined ? s[cfg.ka + 'L'] : s[cfg.ka]) : mode === 'visita' ? (s[cfg.ka + 'V'] !== undefined ? s[cfg.ka + 'V'] : s[cfg.ka]) : s[cfg.ka];
+      var pj = mode === 'local' ? (s[cfg.pjL] || s.pjL || Math.ceil((s.pj || x.pj) / 2)) : mode === 'visita' ? (s[cfg.pjV] || s.pjV || Math.floor((s.pj || x.pj) / 2)) : (s.pj || x.pj);
+      return { t: x.t, pj: pj, val: side === 'fav' ? valFav : valCon };
     }).filter(function(r) { return r.val != null; });
   }
   return D.T.map(function(x, idx) {
     var factor = mode === 'local' ? 1.12 : mode === 'visita' ? 0.88 : 1;
-    var base = side === 'fav' ? (x.s * 0.42 * factor) : ((6.8 - (idx * 0.14)) * (mode === 'visita' ? 1.1 : mode === 'local' ? 0.9 : 1));
-    return {
-      t: { n: x.n, c: '' },
-      pj: mode === 'gral' ? x.pj : Math.ceil(x.pj / 2),
-      val: Number(base.toFixed(1))
-    };
+    var base = side === 'fav' ? (x.s * cfg.ratio * factor) : ((6.8 / cfg.ratio - (idx * 0.14)) * (mode === 'visita' ? 1.1 : mode === 'local' ? 0.9 : 1));
+    return { t: { n: x.n, c: '' }, pj: mode === 'gral' ? x.pj : Math.ceil(x.pj / 2), val: Number(base.toFixed(1)) };
   });
 }
 
-function buildTaCard(side, title, sub, isCon) {
+function buildTaCard(side, title, sub, isCon, cfg) {
   var mode = taMode[side];
-  var list = getTaData(side, mode).sort(function(a, b) { return b.val - a.val; }).slice(0, 5);
+  var list = getTaData(side, mode, cfg).sort(function(a, b) { return b.val - a.val; }).slice(0, 5);
   if (!list.length) return '';
 
   var max = list[0].val || 1;
@@ -517,8 +513,8 @@ function buildTaCard(side, title, sub, isCon) {
   }).join('');
 
   var summary = isCon
-    ? `${list[0].t.n} es el equipo más expuesto: concede ${list[0].val.toFixed(1)} tiros al arco/pdo ${scopeTxt}. La brecha con el 5° es de ${gap} — ${tagGap}.`
-    : `${list[0].t.n} lidera con ${list[0].val.toFixed(1)} tiros al arco/pdo ${scopeTxt}. La brecha con el 5° es de ${gap} — ${tagGap}.`;
+    ? `${list[0].t.n} es el equipo más expuesto: concede ${list[0].val.toFixed(1)} ${cfg.unit} ${scopeTxt}. La brecha con el 5° es de ${gap} — ${tagGap}.`
+    : `${list[0].t.n} lidera con ${list[0].val.toFixed(1)} ${cfg.unit} ${scopeTxt}. La brecha con el 5° es de ${gap} — ${tagGap}.`;
 
   return `
     <div class='box'>
@@ -538,14 +534,15 @@ function buildTaCard(side, title, sub, isCon) {
 function renderTirosArco() {
   var box = $('taCards');
   if (!box) return;
-  if (tab !== 'Tiros al Arco') {
+  var cfg = STAT_CARD_CFG[tab];
+  if (!cfg) {
     box.style.display = 'none';
     return;
   }
   box.style.display = 'grid';
   box.innerHTML =
-    buildTaCard('fav', 'Mayor promedio de tiros al arco', 'Equipos con más disparos a puerta por partido', false) +
-    buildTaCard('con', 'Más tiros al arco recibe', 'Equipos que más disparos a puerta conceden por partido', true);
+    buildTaCard('fav', cfg.tFav, cfg.sFav, false, cfg) +
+    buildTaCard('con', cfg.tCon, cfg.sCon, true, cfg);
 
   box.querySelectorAll('.ta-pills button').forEach(function(btn) {
     btn.onclick = function() {
