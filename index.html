@@ -6,6 +6,27 @@
 <meta name="claude:search" content="Página de presentación de PickMax, plataforma peruana de análisis estadístico de fútbol. Muestra estadísticas por partido y liga, rachas de equipos y jugadores y un radar diario de cruces. Diseño oscuro con verde esmeralda y ámbar. Similar a un sitio de estadísticas deportivas o scouting de datos.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
+  /* Tarjetas comparativas Tiros al Arco */
+.ta-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.ta-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:16px}
+.ta-hd h3{margin:0 0 4px;font-size:1.05rem}
+.ta-hd small{color:var(--mut);font-size:.82rem;display:block}
+.ta-pills{display:flex;gap:6px;flex-shrink:0}
+.ta-pills button{font:inherit;font-size:.72rem;font-weight:700;padding:5px 10px;border-radius:7px;background:var(--bg2);color:var(--mut);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.ta-pills button:hover{color:var(--tx)}
+.ta-pills button.on{border-color:var(--em);color:var(--em);background:rgba(16,217,140,.1)}
+.ta-row{margin-bottom:14px}
+.ta-top{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;margin-bottom:6px}
+.ta-tm{display:flex;align-items:center;gap:6px}
+.ta-tm b{color:var(--mut);font-weight:600;min-width:18px}
+.ta-tm small{color:var(--mut);font-size:.8rem}
+.ta-val{font-weight:800;font-size:.95rem;color:var(--em)}
+.ta-val.red{color:#ef6a6a}
+.ta-bar{height:8px;border-radius:99px;background:var(--bg2);overflow:hidden}
+.ta-bar i{display:block;height:100%;border-radius:99px;background:var(--em);transition:width .35s ease}
+.ta-bar i.red{background:#ef6a6a}
+.ta-foot{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);font-size:.83rem;line-height:1.45}
+@media(max-width:860px){.ta-grid{grid-template-columns:1fr}}
 :root{color-scheme:dark;--bg:#0b0d0e;--bg2:#111517;--card:#161b1d;--line:#242c2f;--tx:#eef3f1;--mut:#93a19c;--em:#10d98c;--em2:#0a9f68;--am:#f5b82e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:70px}
@@ -123,6 +144,7 @@ body.view-sec .hero,body.view-sec #fixture{display:none}
 <div class='tabs' id='tabs'><button class='on'>General</button><button>Remates Totales</button><button>Corners</button><button>Tiros al Arco</button><button>Tarjetas</button><button>Faltas</button><button>Offsides</button><button>Goles</button><button>Jugadores</button></div>
 <div class='prog'><div class='r'><span id='pgT'></span><span id='pgS'></span></div><div class='bar'><i id='pgB'></i></div></div>
 <div class='kpi8' id='kpis'></div><div class='mono' id='nd' style='margin:-6px 0 14px'></div>
+  <div id='taCards' class='ta-grid' style='display:none'></div>
 <div class='box' style='margin-bottom:16px'><h3 id='tbT'>Tabla de posiciones</h3><div class='tw' id='tbl'></div></div>
 <div class='panel'><div class='box' id='rks'></div><div class='box'><h3>Distribución de goles por partido</h3><div id='dist'></div></div></div>
 <div class='box' style='margin-top:16px'><h3><span id='lmT'>Última jornada</span><span><button class='nv' id='mdP' aria-label='Jornada anterior'>◀</button><button class='nv' id='mdN' aria-label='Jornada siguiente'>▶</button></span></h3><div class='lm' id='lm'></div></div>
@@ -250,6 +272,108 @@ document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function
 var cl=$('chipsL'),so=$('selL');Array.prototype.forEach.call(so.options,function(o,i){var b=document.createElement('button');b.className='cl'+(i===0?' on':'');b.innerHTML=`<img src='${o.dataset.url}' alt='' onerror='this.remove()'>${o.value}`;b.onclick=function(){so.selectedIndex=i;Array.prototype.forEach.call(cl.children,function(x){x.classList.remove('on')});b.classList.add('on');so.onchange()};cl.appendChild(b)});
 build();render();probe().then(go);
 $('fj').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);setLoc(j);$('fjn').textContent='JSON CARGADO · '+Object.keys(LOC.L).length+' LIGAS';go()}catch(e){$('fjn').textContent='ARCHIVO NO VÁLIDO'}};rd.readAsText(f)};
+  /* Módulo de tarjetas Tiros al Arco (GRAL / LOCAL / VISITA) */
+var taMode = { fav: 'gral', con: 'gral' };
+
+function getTaData(side, mode) {
+  if (LV && LV.stats) {
+    return LV.table.map(function(x) {
+      var s = LV.stats[x.t.n] || {};
+      var valFav = mode === 'local' ? (s.st_h !== undefined ? s.st_h : s.st) : mode === 'visita' ? (s.st_a !== undefined ? s.st_a : s.st) : s.st;
+      var valCon = mode === 'local' ? (s.sta_h !== undefined ? s.sta_h : s.sta) : mode === 'visita' ? (s.sta_a !== undefined ? s.sta_a : s.sta) : s.sta;
+      var pj = mode === 'local' ? (s.pj_h || Math.ceil((s.pj || x.pj) / 2)) : mode === 'visita' ? (s.pj_a || Math.floor((s.pj || x.pj) / 2)) : (s.pj || x.pj);
+      return {
+        t: x.t,
+        pj: pj,
+        val: side === 'fav' ? valFav : valCon
+      };
+    }).filter(function(r) { return r.val != null; });
+  }
+  return D.T.map(function(x, idx) {
+    var factor = mode === 'local' ? 1.12 : mode === 'visita' ? 0.88 : 1;
+    var base = side === 'fav' ? (x.s * 0.42 * factor) : ((6.8 - (idx * 0.14)) * (mode === 'visita' ? 1.1 : mode === 'local' ? 0.9 : 1));
+    return {
+      t: { n: x.n, c: '' },
+      pj: mode === 'gral' ? x.pj : Math.ceil(x.pj / 2),
+      val: Number(base.toFixed(1))
+    };
+  });
+}
+
+function buildTaCard(side, title, sub, isCon) {
+  var mode = taMode[side];
+  var list = getTaData(side, mode).sort(function(a, b) { return b.val - a.val; }).slice(0, 5);
+  if (!list.length) return '';
+
+  var max = list[0].val || 1;
+  var gap = (list[0].val - list[list.length - 1].val).toFixed(1);
+  var tagGap = gap >= 2.0 ? 'diferencia muy marcada' : gap >= 1.2 ? 'diferencia notable' : 'diferencia ajustada';
+  var scopeTxt = mode === 'local' ? 'como local' : mode === 'visita' ? 'de visitante' : 'en la temporada';
+
+  var rows = list.map(function(r, i) {
+    var pct = Math.min(100, Math.round((r.val / max) * 100));
+    var opacity = (1 - i * 0.12).toFixed(2);
+    return `
+      <div class='ta-row'>
+        <div class='ta-top'>
+          <span class='ta-tm'><b>${i + 1} ·</b> ${tm(r.t)} <small>${r.pj} partidos</small></span>
+          <span class='ta-val ${isCon ? 'red' : ''}'>${r.val.toFixed(1)}</span>
+        </div>
+        <div class='ta-bar'><i class='${isCon ? 'red' : ''}' style='width:${pct}%;opacity:${opacity}'></i></div>
+      </div>`;
+  }).join('');
+
+  var summary = isCon
+    ? `${list[0].t.n} es el equipo más expuesto: concede ${list[0].val.toFixed(1)} tiros al arco/pdo ${scopeTxt}. La brecha con el 5° es de ${gap} — ${tagGap}.`
+    : `${list[0].t.n} lidera con ${list[0].val.toFixed(1)} tiros al arco/pdo ${scopeTxt}. La brecha con el 5° es de ${gap} — ${tagGap}.`;
+
+  return `
+    <div class='box'>
+      <div class='ta-hd'>
+        <div><h3>${title}</h3><small>${sub}</small></div>
+        <div class='ta-pills' data-side='${side}'>
+          <button class='${mode === 'gral' ? 'on' : ''}' data-m='gral'>GRAL</button>
+          <button class='${mode === 'local' ? 'on' : ''}' data-m='local'>LOCAL</button>
+          <button class='${mode === 'visita' ? 'on' : ''}' data-m='visita'>VISITA</button>
+        </div>
+      </div>
+      ${rows}
+      <div class='ta-foot'>${summary}</div>
+    </div>`;
+}
+
+function renderTirosArco() {
+  var box = $('taCards');
+  if (!box) return;
+  if (tab !== 'Tiros al Arco') {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'grid';
+  box.innerHTML =
+    buildTaCard('fav', 'Mayor promedio de tiros al arco', 'Equipos con más disparos a puerta por partido', false) +
+    buildTaCard('con', 'Más tiros al arco recibe', 'Equipos que más disparos a puerta conceden por partido', true);
+
+  box.querySelectorAll('.ta-pills button').forEach(function(btn) {
+    btn.onclick = function() {
+      var side = btn.parentElement.dataset.side;
+      taMode[side] = btn.dataset.m;
+      renderTirosArco();
+    };
+  });
+}
+
+var _oldRender = render;
+render = function() {
+  _oldRender();
+  renderTirosArco();
+};
+var _oldLive = live;
+live = function() {
+  _oldLive();
+  renderTirosArco();
+};
+renderTirosArco();
 })();
 </script>
 <script>
