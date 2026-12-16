@@ -104,7 +104,7 @@ details{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 @media(max-width:860px){.hero .wrap,.panel,.photos{grid-template-columns:1fr}nav ul{display:none}.hero{padding-top:36px}}
 #ligas,#faq,#planes{display:none}
 #ligas.open,#faq.open,#planes.open{display:block}
-body.view-sec .hero,body.view-sec #fixture{display:none}
+body.view-sec .hero,body.view-sec #fixture,body.view-sec .about,body.hide-about .about{display:none}
   .hero .wrap{grid-template-columns:1fr;justify-items:center;text-align:center}
 .hero .wrap > div:first-child{max-width:720px}
 .hero .cta,.hero .kpis{justify-content:center}
@@ -622,10 +622,12 @@ setTimeout(function(){if(!P){$('fx').innerHTML='<p class="sub">No se encontró d
 <script>
 (function(){
 var ids=['ligas','faq','planes'];
+var hideAboutIds=['fixture','ligas','faq','planes','stats','rachas','radar'];
 function sync(){
   var h=location.hash.slice(1);
   var active=ids.indexOf(h)!==-1;
   document.body.classList.toggle('view-sec',active);
+  document.body.classList.toggle('hide-about',hideAboutIds.indexOf(h)!==-1);
   ids.forEach(function(id){
     var el=document.getElementById(id);
     if(el)el.classList.toggle('open',h===id);
