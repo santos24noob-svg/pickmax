@@ -108,6 +108,20 @@ body.view-sec .hero,body.view-sec #fixture{display:none}
   .hero .wrap{grid-template-columns:1fr;justify-items:center;text-align:center}
 .hero .wrap > div:first-child{max-width:720px}
 .hero .cta,.hero .kpis{justify-content:center}
+  .about{padding:64px 0}
+.ab{position:relative;max-width:860px;margin:30px auto 0;text-align:center;padding:56px 44px 52px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,#171d1f,#0b0d0e)}
+.ab .top,.ab .bot{position:absolute;left:50%;transform:translateX(-50%);background:var(--bg);border:1px solid var(--line);border-radius:99px}
+.ab .top{top:-18px;padding:6px 22px;font-weight:800;font-size:1.05rem;letter-spacing:-.5px}
+.ab .top b{color:var(--em)}.ab .top i{color:var(--am);font-style:normal}
+.ab .bot{bottom:-14px;padding:5px 16px;font-size:.7rem;letter-spacing:.14em;color:var(--mut);font-family:ui-monospace,Consolas,monospace}
+.ab .eyebrow{font-family:ui-monospace,Consolas,monospace;font-size:.72rem;letter-spacing:.2em;color:var(--mut);margin-bottom:10px}
+.ab h2{font-size:clamp(1.8rem,4.5vw,2.6rem);margin:0 0 22px}
+.ab p{color:var(--mut);text-align:left;max-width:640px;margin:0 auto 14px;font-size:.98rem}
+.ab .tags{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:24px 0 28px}
+.ab .tags a{font-family:ui-monospace,Consolas,monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;background:var(--tx);color:#0b0d0e;padding:6px 12px;border-radius:6px;font-weight:600}
+.ab .tags a:hover{background:var(--em)}
+.ab .btn{background:var(--tx)}.ab .btn:hover{background:var(--em)}
+@media(max-width:600px){.ab{padding:48px 22px 44px}}
 </style>
 </head>
 <body>
@@ -128,7 +142,21 @@ body.view-sec .hero,body.view-sec #fixture{display:none}
 
 </div>
 </div></header>
-
+<section class="about"><div class="wrap">
+<div class="ab">
+<span class="top">Pick<b>Max</b><i>.</i></span>
+<div class="eyebrow">SOBRE PICKMAX</div>
+<h2>¿Qué es PickMax?</h2>
+<p>PickMax es la plataforma peruana de estadísticas de fútbol para leer el juego con datos. Cubre la Premier League, LaLiga, Serie A, Ligue 1 y Bundesliga, con el análisis de cada partido: goles, ambos marcan, córners, tarjetas, remates y la forma de cada equipo.</p>
+<p>Y va más allá: rachas por equipo y jugador, el Radar con los cruces más fuertes del día, rankings por liga y un fixture diario en hora de Lima.</p>
+<p>Una herramienta para analizar con criterio: sin ruido, solo datos reales.</p>
+<div class="tags">
+<a href="#stats">Estadísticas</a><a href="#rachas">Rachas</a><a href="#radar">Radar</a><a href="#ligas">Ligas</a><a href="#fixture">Fixture</a><a href="#planes">Planes</a>
+</div>
+<a class="btn" href="#stats">Ver más sobre PickMax →</a>
+<span class="bot">+40 LIGAS</span>
+</div>
+</div></section>
 <section class="sec2" id="fixture"><div class="wrap">
 <h2>Partidos de hoy y estadísticas</h2>
 <p class="sub">Elige el día y la región. Cada partido muestra de un vistazo los porcentajes históricos que más pesan. <span class="pill" id="fxNote">Cargando…</span></p>
