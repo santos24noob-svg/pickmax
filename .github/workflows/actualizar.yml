@@ -2,7 +2,7 @@ name: Actualizar datos
 
 on:
   schedule:
-    - cron: '0 */3 * * *'
+    - cron: '0 5 * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +20,7 @@ jobs:
         run: node actualizar.js
         env:
           FD_TOKEN: ${{ secrets.FD_TOKEN }}
+          HIGHLIGHTLY_KEY: ${{ secrets.HIGHLIGHTLY_KEY }}
       - name: Guardar cambios
         run: |
           git config user.name "actualizador"
