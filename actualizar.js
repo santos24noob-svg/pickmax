@@ -185,6 +185,21 @@ async function espnEventos(slug) {
       for (const ev of j.events || []) evMap.set(ev.id, ev);
     } catch (_) { /* ignora equipo individual si falla */ }
   });
+  // Complementa con el scoreboard (hoy y próximos 14 días) para no perder partidos programados
+  try {
+    const fmt = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
+    const d0 = new Date(Date.now() - 2 * 864e5), d1 = new Date(Date.now() + 14 * 864e5);
+    const urls = [
+      'https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard',
+      'https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard?dates=' + fmt(d0) + '-' + fmt(d1)
+    ];
+    for (const u of urls) {
+      const r = await fetch(u);
+      if (!r.ok) continue;
+      const j = await r.json();
+      for (const ev of j.events || []) evMap.set(ev.id, ev);
+    }
+  } catch (_) { /* ignora si scoreboard falla */ }
   return [...evMap.values()].sort((a, b) => new Date(a.date) - new Date(b.date));
 }
 
