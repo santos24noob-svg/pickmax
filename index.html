@@ -715,7 +715,7 @@ if($('hoyQ'))$('hoyQ').addEventListener('input',function(e){HOY_Q=e.target.value
 if($('hoyFx'))$('hoyFx').addEventListener('click',function(e){var r=e.target.closest('.fx-row[data-lg]');if(r){document.dispatchEvent(new CustomEvent('pm:openmatch',{detail:{lg:r.dataset.lg,h:r.dataset.h,a:r.dataset.a,d:r.dataset.d}}));return}var b=e.target.closest('[data-hlg]');if(!b)return;var c=b.getAttribute('data-hlg');HOY_OPEN[c]=HOY_OPEN[c]===false;drawHoy()});
 function openRowKey(e){if(e.key!=='Enter'&&e.key!==' ')return;var r=e.target.closest('.fx-row[data-lg]');if(!r)return;e.preventDefault();document.dispatchEvent(new CustomEvent('pm:openmatch',{detail:{lg:r.dataset.lg,h:r.dataset.h,a:r.dataset.a,d:r.dataset.d}}))}
 if($('hoyFx'))$('hoyFx').addEventListener('keydown',openRowKey);
-if($('fx'))$('fx').addEventListener('click',function(e){var r=e.target.closest('.fx-row[data-lg]');if(r){document.dispatchEvent(new CustomEvent('pm:openmatch',{detail:{lg:r.dataset.lg,h:r.dataset.h,a:r.dataset.a,d:r.dataset.d}})}});
+if($('fx'))$('fx').addEventListener('click',function(e){var r=e.target.closest('.fx-row[data-lg]');if(r){document.dispatchEvent(new CustomEvent('pm:openmatch',{detail:{lg:r.dataset.lg,h:r.dataset.h,a:r.dataset.a,d:r.dataset.d}}));}});
 if($('fx'))$('fx').addEventListener('keydown',openRowKey);
 drawHoyStrip();drawHoy();
 document.addEventListener('pmdata',ready);draw();if(window.PMD)ready();
