@@ -419,7 +419,7 @@ function probe(){return fetch('datos_ligas.json',{cache:'no-cache'}).then(functi
 function fetchLeague(code,yr){var l=LOC&&LOC.L&&LOC.L[code];if(l&&l.y===yr)return Promise.resolve(l);return cached(code+yr,function(){return Promise.all([api('/competitions/'+code+'/standings?season='+yr),api('/competitions/'+code+'/matches?season='+yr)]).then(function(a){var v=slim(a[0],a[1].matches);v.src='api';return v})})}
 function go(){var yr=$('selS').value.slice(0,4),q=++rq;LV=null;$('srcNote').textContent='Cargando datos…';$('nd').textContent='';fetchLeague(CODES[$('selL').value],yr).then(function(v){if(q!==rq)return;LV=v;LV.code=CODES[$('selL').value];LV.yr=yr;$('srcNote').textContent=v.src==='api'?'En vivo · football-data.org':'Archivo datos_ligas.json'+(v.t?' · '+new Date(v.t).toLocaleString('es-PE',{timeZone:'America/Lima'}):'');render()}).catch(function(e){if(q!==rq)return;$('srcNote').textContent='Datos de muestra · no hay datos reales: carga datos_ligas.json con el botón ('+((e&&e.message)||'sin conexión')+')'})}
 function tm(t){return `<img class='cr' src='${t.c}' alt='' onerror='this.remove()'>${t.n}`}
-function lmr(){var l=LV.ms.filter(function(m){return m.md===MD}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});$('lmT').textContent='Calendario · Jornada '+MD;$('lm').innerHTML=l.map(function(m){var dt=new Date(m.d),f=dt.toLocaleDateString('es-PE',{timeZone:'America/Lima',weekday:'short',day:'2-digit',month:'2-digit'}),hr=dt.toLocaleTimeString('es-PE',{timeZone:'America/Lima',hour:'2-digit',minute:'2-digit',hour12:false});return `<div class='mt' style='flex-wrap:wrap'><small class='mono' style='width:100%'>${f} · ${hr} (Lima) · ${ST[m.s]||m.s}</small><span>${tm(m.H)}</span><b>${m.h!=null?m.h+' – '+m.a:'vs'}</b><span>${tm(m.A)}</span></div>`}).join('')||`<p class='sub'>Sin partidos en esta jornada.</p>`}
+function lmr(){var l=LV.ms.filter(function(m){return m.md===MD}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});$('lmT').textContent='Calendario · Jornada '+MD;$('lm').innerHTML=l.map(function(m){var dt=new Date(m.d),f=dt.toLocaleDateString('es-PE',{timeZone:'America/Lima',weekday:'short',day:'2-digit',month:'2-digit'}),hr=dt.toLocaleTimeString('es-PE',{timeZone:'America/Lima',hour:'2-digit',minute:'2-digit',hour12:false});return `<div class='mt' data-m="${(m.H.n+'|'+m.A.n+'|'+m.d).replace(/"/g,'&quot;')}" style='flex-wrap:wrap'><small class='mono' style='width:100%'>${f} · ${hr} (Lima) · ${ST[m.s]||m.s}</small><span>${tm(m.H)}</span><b>${m.h!=null?m.h+' – '+m.a:'vs'}</b><span>${tm(m.A)}</span></div>`}).join('')||`<p class='sub'>Sin partidos en esta jornada.</p>`}
 function stTable(){var m=SM[tab],S=LV.stats,rows=LV.table.map(function(x){var s=S[x.t.n]||{};return{t:x.t,pj:s.pj||x.pj,a:s[m[0]],b:s[m[1]]}}).filter(function(r){return r.a!=null&&r.b!=null}).sort(function(p,q){return q.a-p.a});
 $('tbT').textContent=tab+' · promedio por partido';
 if(!rows.length){$('nd').textContent=tab.toUpperCase()+': ESTA FUENTE GRATUITA NO TRAE ESTE DATO PARA ESTAS LIGAS.';$('tbl').innerHTML='';return}
@@ -593,7 +593,7 @@ function rowHtml(m,S){
   hc=m.H.c?'<img src="'+esc(m.H.c)+'" alt="" onerror="this.remove()">':'',
   ac=m.A.c?'<img src="'+esc(m.A.c)+'" alt="" onerror="this.remove()">':'',
   ch=chips(m,S);
-  return '<div class="fx-row">'+
+  return '<div class="fx-row" data-m="'+esc(m.H.n+'|'+m.A.n+'|'+m.d)+'">'+
     '<div class="fx-tm h"><span>'+esc(m.H.n)+'</span>'+hc+'</div>'+
     '<div class="fx-mid">'+mid+'</div>'+
     '<div class="fx-tm a">'+ac+'<span>'+esc(m.A.n)+'</span></div>'+
@@ -728,6 +728,7 @@ window.addEventListener('hashchange',sync);
 sync();
 })();
 </script>
+<script src="partido.js"></script>
 <script src="rachas.js"></script>
 <script src="remates.js"></script>
   <script src="estadisticas.js"></script>
