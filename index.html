@@ -180,8 +180,12 @@ html.light .pm-menu{box-shadow:0 16px 40px rgba(14,27,21,.14)}
 .fx-md-ttl{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--am);margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center}
 .fx-md-ttl:first-child{margin-top:0}
 .fx-rows{display:grid;gap:8px}
-.fx-row{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:12px;padding:11px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;transition:border-color .15s}
+.fx-row{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:12px;padding:11px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;transition:border-color .15s,transform .12s}
 .fx-row:hover{border-color:var(--em)}
+.fx-row.fx-click{cursor:pointer}
+.fx-row.fx-click:hover{transform:translateY(-1px)}
+.fx-row.fx-click:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+.hoy-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:-4px 0 14px;font-size:.82rem;color:var(--mut)}
 .fx-tm{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem;min-width:0}
 .fx-tm.h{justify-content:flex-end;text-align:right}
 .fx-tm.a{justify-content:flex-start;text-align:left}
@@ -289,6 +293,7 @@ html.light .hoy-dates button.on b,html.light .hoy-dates button.on small{color:#f
 <p class="sub" data-i18n="hoy_sub">Consulta los partidos del día con datos en tiempo real. Analiza estadísticas de cada encuentro, cruza métricas de forma y rendimiento para tomar mejores decisiones.</p>
 <div class="hoy-dates" id="hoyDts"></div>
 <input type="search" class="hoy-search" id="hoyQ" placeholder="Buscar equipo o liga..." data-i18n-ph="hoy_search">
+<div class="hoy-meta" id="hoyMeta"></div>
 <div id="hoyFx" class="fx-list"></div>
 </div></section>
 <section class="about"><div class="wrap">
@@ -317,7 +322,7 @@ html.light .hoy-dates button.on b,html.light .hoy-dates button.on small{color:#f
 <div class='lghd' id='lgHead'><img id='lgLogo' class='ico-lg' style='width:56px;height:56px;margin-right:14px;padding:4px;border-radius:10px' data-i='PL' onerror='lf(this)' src='https://crests.football-data.org/PL.png' alt='Logo liga'><div><div class='lgn' style='display:flex;align-items:center;gap:10px;flex-wrap:wrap'><span id='lgName'>Premier League</span><span id='lgBadge' class='lg-flag'></span></div><div class='mono'>TEMPORADA <span id='lgSea'>2026/27</span></div><div class='mono dim'>ACTUALIZADO <span id='lgUpd'></span></div></div></div>
 <div class='chipsL' id='chipsL'></div>
 <div class='lgbar'><span class='mono'>TEMPORADA</span><select id='selL' aria-label='Liga'><option data-i='PL' data-url='https://crests.football-data.org/PL.png'>Premier League</option><option data-i='LL' data-url='https://crests.football-data.org/PD.png'>LaLiga</option><option data-i='SA' data-url='https://crests.football-data.org/SA.png'>Serie A</option><option data-i='L1' data-url='https://crests.football-data.org/FL1.png'>Ligue 1</option><option data-i='BL' data-url='https://crests.football-data.org/BL1.png'>Bundesliga</option><option data-i='CL' data-url='https://a.espncdn.com/i/leaguelogos/soccer/500/2.png'>Champions League</option><option data-i='EL' data-url='https://a.espncdn.com/i/leaguelogos/soccer/500/2310.png'>Europa League</option><option data-i='ECL' data-url='https://a.espncdn.com/i/leaguelogos/soccer/500/20296.png'>Conference League</option></select><select id='selS' aria-label='Temporada'><option>2026/27</option><option>2025/26</option><option>2024/25</option></select><label class='nv' style='margin:0;padding:8px 14px'>Cargar datos_ligas.json<input type='file' id='fj' accept='.json,application/json' hidden></label><span class='mono' id='fjn'></span></div>
-<div class='tabs' id='tabs'><button class='on'>General</button><button>Remates Totales</button><button>Corners</button><button>Tiros al Arco</button><button>Tarjetas</button><button>Faltas</button><button>Offsides</button><button>Goles</button><button>Jugadores</button></div>
+<div class='tabs' id='tabs'><button type='button' class='on'>General</button><button type='button'>Remates Totales</button><button type='button'>Corners</button><button type='button'>Tiros al Arco</button><button type='button'>Tarjetas</button><button type='button'>Faltas</button><button type='button'>Offsides</button><button type='button'>Goles</button><button type='button'>Jugadores</button></div>
 <div class='prog'><div class='r'><span id='pgT'></span><span id='pgS'></span></div><div class='bar'><i id='pgB'></i></div></div>
 <div class='kpi8' id='kpis'></div><div class='mono' id='nd' style='margin:-6px 0 14px'></div>
   <div id='taCards' class='ta-grid' style='display:none'></div>
@@ -419,7 +424,7 @@ function probe(){return fetch('datos_ligas.json',{cache:'no-cache'}).then(functi
 function fetchLeague(code,yr){var l=LOC&&LOC.L&&LOC.L[code];if(l&&l.y===yr)return Promise.resolve(l);return cached(code+yr,function(){return Promise.all([api('/competitions/'+code+'/standings?season='+yr),api('/competitions/'+code+'/matches?season='+yr)]).then(function(a){var v=slim(a[0],a[1].matches);v.src='api';return v})})}
 function go(){var yr=$('selS').value.slice(0,4),q=++rq;LV=null;$('srcNote').textContent='Cargando datos…';$('nd').textContent='';fetchLeague(CODES[$('selL').value],yr).then(function(v){if(q!==rq)return;LV=v;LV.code=CODES[$('selL').value];LV.yr=yr;$('srcNote').textContent=v.src==='api'?'En vivo · football-data.org':'Archivo datos_ligas.json'+(v.t?' · '+new Date(v.t).toLocaleString('es-PE',{timeZone:'America/Lima'}):'');render()}).catch(function(e){if(q!==rq)return;$('srcNote').textContent='Datos de muestra · no hay datos reales: carga datos_ligas.json con el botón ('+((e&&e.message)||'sin conexión')+')'})}
 function tm(t){return `<img class='cr' src='${t.c}' alt='' onerror='this.remove()'>${t.n}`}
-function lmr(){var l=LV.ms.filter(function(m){return m.md===MD}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});$('lmT').textContent='Calendario · Jornada '+MD;$('lm').innerHTML=l.map(function(m){var dt=new Date(m.d),f=dt.toLocaleDateString('es-PE',{timeZone:'America/Lima',weekday:'short',day:'2-digit',month:'2-digit'}),hr=dt.toLocaleTimeString('es-PE',{timeZone:'America/Lima',hour:'2-digit',minute:'2-digit',hour12:false});return `<div class='mt' data-m="${(m.H.n+'|'+m.A.n+'|'+m.d).replace(/"/g,'&quot;')}" style='flex-wrap:wrap'><small class='mono' style='width:100%'>${f} · ${hr} (Lima) · ${ST[m.s]||m.s}</small><span>${tm(m.H)}</span><b>${m.h!=null?m.h+' – '+m.a:'vs'}</b><span>${tm(m.A)}</span></div>`}).join('')||`<p class='sub'>Sin partidos en esta jornada.</p>`}
+function lmr(){var l=LV.ms.filter(function(m){return m.md===MD}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});$('lmT').textContent='Calendario · Jornada '+MD;$('lm').innerHTML=l.map(function(m){var dt=new Date(m.d),f=dt.toLocaleDateString('es-PE',{timeZone:'America/Lima',weekday:'short',day:'2-digit',month:'2-digit'}),hr=dt.toLocaleTimeString('es-PE',{timeZone:'America/Lima',hour:'2-digit',minute:'2-digit',hour12:false});return `<div class='mt' style='flex-wrap:wrap'><small class='mono' style='width:100%'>${f} · ${hr} (Lima) · ${ST[m.s]||m.s}</small><span>${tm(m.H)}</span><b>${m.h!=null?m.h+' – '+m.a:'vs'}</b><span>${tm(m.A)}</span></div>`}).join('')||`<p class='sub'>Sin partidos en esta jornada.</p>`}
 function stTable(){var m=SM[tab],S=LV.stats,rows=LV.table.map(function(x){var s=S[x.t.n]||{};return{t:x.t,pj:s.pj||x.pj,a:s[m[0]],b:s[m[1]]}}).filter(function(r){return r.a!=null&&r.b!=null}).sort(function(p,q){return q.a-p.a});
 $('tbT').textContent=tab+' · promedio por partido';
 if(!rows.length){$('nd').textContent=tab.toUpperCase()+': ESTA FUENTE GRATUITA NO TRAE ESTE DATO PARA ESTAS LIGAS.';$('tbl').innerHTML='';return}
@@ -462,7 +467,7 @@ function syncLgMeta(){
 if(id==='selL'){var o=$('selL').options[$('selL').selectedIndex],i=$('lgLogo'),p=i.previousElementSibling;if(p&&p.classList.contains('badge'))p.style.display='none';i.dataset.i=o.dataset.i;i.style.display='';i.src=o.dataset.url;syncLgMeta()}
 build();render();go()}});
 document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#tabs button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');tab=b.textContent;render()}});
-var cl=$('chipsL'),so=$('selL');Array.prototype.forEach.call(so.options,function(o,i){var m=LG_META[o.value],b=document.createElement('button');b.className='cl'+(i===0?' on':'');b.innerHTML=`<img src='${o.dataset.url}' alt='' onerror='this.remove()'>${o.value}${m?' <span class="lg-flag" style="padding:2px 6px;font-size:.68rem">'+m.f+'</span>':''}`;b.onclick=function(){so.selectedIndex=i;Array.prototype.forEach.call(cl.children,function(x){x.classList.remove('on')});b.classList.add('on');so.onchange()};cl.appendChild(b)});
+var cl=$('chipsL'),so=$('selL');Array.prototype.forEach.call(so.options,function(o,i){var m=LG_META[o.value],b=document.createElement('button');b.type='button';b.className='cl'+(i===0?' on':'');b.innerHTML=`<img src='${o.dataset.url}' alt='' onerror='this.remove()'>${o.value}${m?' <span class="lg-flag" style="padding:2px 6px;font-size:.68rem">'+m.f+'</span>':''}`;b.onclick=function(){so.selectedIndex=i;Array.prototype.forEach.call(cl.children,function(x){x.classList.remove('on')});b.classList.add('on');so.onchange()};cl.appendChild(b)});
 syncLgMeta();build();render();probe().then(go);
 $('fj').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);setLoc(j);$('fjn').textContent='JSON CARGADO · '+Object.keys(LOC.L).length+' LIGAS';go()}catch(e){$('fjn').textContent='ARCHIVO NO VÁLIDO'}};rd.readAsText(f)};
   /* Módulo de tarjetas comparativas (GRAL / LOCAL / VISITA) para Remates Totales y Tiros al Arco */
@@ -586,14 +591,15 @@ function sp(c,t){return '<span'+(c?' class="'+c+'"':'')+'>'+t+'</span>'}
 function chips(m,S){var a=S&&S[m.H.n],b=S&&S[m.A.n];if(!a||!b)return'';var v=function(k){return Math.round((a[k]+b[k])/2)},h=sp('','+2.5 · '+v('o25')+'%')+sp('','BTTS · '+v('bt')+'%');
 if(a.c!=null&&b.c!=null&&a.ca!=null&&b.ca!=null)h+=sp('a','Córn. '+((a.c+a.ca+b.c+b.ca)/2).toFixed(1));
 if(a.t!=null&&b.t!=null&&a.tr!=null&&b.tr!=null)h+=sp('a','Tarj. '+((a.t+a.tr+b.t+b.tr)/2).toFixed(1));return h}
-function rowHtml(m,S){
+function rowHtml(m,S,c){
   var dt=new Date(m.d),hr=dt.toLocaleTimeString('es-PE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}),
   fd=dt.toLocaleDateString('es-PE',{timeZone:TZ,day:'2-digit',month:'2-digit'}),
   mid=m.h!=null?('<b>'+m.h+' – '+m.a+'</b><small>'+fd+' · '+(SS[m.s]||'Final')+'</small>'):('<b>'+hr+'</b><small>'+fd+(SS[m.s]?' · '+SS[m.s]:'')+'</small>'),
   hc=m.H.c?'<img src="'+esc(m.H.c)+'" alt="" onerror="this.remove()">':'',
   ac=m.A.c?'<img src="'+esc(m.A.c)+'" alt="" onerror="this.remove()">':'',
-  ch=chips(m,S);
-  return '<div class="fx-row" data-m="'+esc(m.H.n+'|'+m.A.n+'|'+m.d)+'">'+
+  ch=chips(m,S),
+  attrs=c?(' data-lg="'+esc(c)+'" data-h="'+esc(m.H.n)+'" data-a="'+esc(m.A.n)+'" data-d="'+esc(m.d)+'" role="button" tabindex="0"'):'';
+  return '<div class="fx-row'+(c?' fx-click':'')+'"'+attrs+'>'+
     '<div class="fx-tm h"><span>'+esc(m.H.n)+'</span>'+hc+'</div>'+
     '<div class="fx-mid">'+mid+'</div>'+
     '<div class="fx-tm a">'+ac+'<span>'+esc(m.A.n)+'</span></div>'+
@@ -613,7 +619,7 @@ function bodyHtml(c,L){
   var groups=showMds.map(function(md){
     var list=ms.filter(function(m){return m.md===md});
     return '<div class="fx-md-ttl"><span>Jornada '+md+'</span><span>'+list.length+' partidos</span></div>'+
-      '<div class="fx-rows">'+list.map(function(m){return rowHtml(m,L.stats)}).join('')+'</div>';
+      '<div class="fx-rows">'+list.map(function(m){return rowHtml(m,L.stats,c)}).join('')+'</div>';
   }).join('');
   return '<div class="fx-md-bar"><span class="mono">TEMPORADA · '+ms.length+' PARTIDOS</span><select data-md-sel="'+c+'" aria-label="Filtrar jornada">'+opts+'</select></div>'+groups;
 }
@@ -665,9 +671,9 @@ var HOY_DS=[];for(var o=-1;o<=12;o++){var t=new Date(Date.now()+o*864e5);HOY_DS.
 HOY_DAY=HOY_DS[1].i;
 function drawHoyStrip(){var el=$('hoyDts');if(!el)return;el.innerHTML=HOY_DS.map(function(d){return '<button type="button" data-hday="'+d.i+'"'+(d.i===HOY_DAY?' class="on"':'')+'><small>'+d.w+'</small><b>'+d.d+'</b></button>'}).join('')}
 function drawHoy(){
-  var box=$('hoyFx');if(!box)return;
-  if(!P){box.innerHTML='<p class="sub">Cargando partidos de hoy…</p>';return}
-  var q=HOY_Q.trim().toLowerCase();
+  var box=$('hoyFx'),meta=$('hoyMeta');if(!box)return;
+  if(!P){box.innerHTML='<p class="sub">Cargando partidos de hoy…</p>';if(meta)meta.innerHTML='';return}
+  var q=HOY_Q.trim().toLowerCase(),totalM=0,totalL=0;
   var h=Object.keys(N).map(function(c){
     var L=P.L[c];if(!L)return'';
     var ms=(L.ms||[]).filter(function(m){
@@ -676,6 +682,7 @@ function drawHoy(){
       return N[c].toLowerCase().indexOf(q)!==-1||m.H.n.toLowerCase().indexOf(q)!==-1||m.A.n.toLowerCase().indexOf(q)!==-1;
     }).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
     if(!ms.length)return'';
+    totalM+=ms.length;totalL++;
     var o=[].filter.call($('selL').options,function(x){return x.value===N[c]})[0]||{dataset:{}};
     var isOpen=HOY_OPEN[c]!==false;
     var mt=META[c];
@@ -686,9 +693,14 @@ function drawHoy(){
         '</div>'+
         '<svg class="fx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>'+
       '</button>'+
-      '<div class="fx-body"><div class="fx-rows">'+ms.map(function(m){return rowHtml(m,L.stats)}).join('')+'</div></div>'+
+      '<div class="fx-body"><div class="fx-rows">'+ms.map(function(m){return rowHtml(m,L.stats,c)}).join('')+'</div></div>'+
     '</div>';
   }).join('');
+  if(meta){
+    var selD=HOY_DS.filter(function(d){return d.i===HOY_DAY})[0];
+    var lbl=selD?(selD.w+' '+selD.d):HOY_DAY;
+    meta.innerHTML='<span>Fixture · <b>'+lbl+'</b>: '+totalM+' '+(totalM===1?'partido':'partidos')+' en '+totalL+' '+(totalL===1?'liga':'ligas')+'</span><span>Toca cualquier partido para ver estadísticas y rachas</span>';
+  }
   box.innerHTML=h||'<p class="sub">No hay partidos programados para este día'+(q?' con esa búsqueda':'')+'. Prueba otra fecha arriba.</p>';
 }
 var _origReady=ready;
@@ -700,7 +712,11 @@ ready=function(){
 };
 if($('hoyDts'))$('hoyDts').addEventListener('click',function(e){var b=e.target.closest('[data-hday]');if(!b)return;HOY_DAY=b.getAttribute('data-hday');drawHoyStrip();drawHoy()});
 if($('hoyQ'))$('hoyQ').addEventListener('input',function(e){HOY_Q=e.target.value;drawHoy()});
-if($('hoyFx'))$('hoyFx').addEventListener('click',function(e){var b=e.target.closest('[data-hlg]');if(!b)return;var c=b.getAttribute('data-hlg');HOY_OPEN[c]=HOY_OPEN[c]===false;drawHoy()});
+if($('hoyFx'))$('hoyFx').addEventListener('click',function(e){var r=e.target.closest('.fx-row[data-lg]');if(r){document.dispatchEvent(new CustomEvent('pm:openmatch',{detail:{lg:r.dataset.lg,h:r.dataset.h,a:r.dataset.a,d:r.dataset.d}}));return}var b=e.target.closest('[data-hlg]');if(!b)return;var c=b.getAttribute('data-hlg');HOY_OPEN[c]=HOY_OPEN[c]===false;drawHoy()});
+function openRowKey(e){if(e.key!=='Enter'&&e.key!==' ')return;var r=e.target.closest('.fx-row[data-lg]');if(!r)return;e.preventDefault();document.dispatchEvent(new CustomEvent('pm:openmatch',{detail:{lg:r.dataset.lg,h:r.dataset.h,a:r.dataset.a,d:r.dataset.d}}))}
+if($('hoyFx'))$('hoyFx').addEventListener('keydown',openRowKey);
+if($('fx'))$('fx').addEventListener('click',function(e){var r=e.target.closest('.fx-row[data-lg]');if(r){document.dispatchEvent(new CustomEvent('pm:openmatch',{detail:{lg:r.dataset.lg,h:r.dataset.h,a:r.dataset.a,d:r.dataset.d}})}});
+if($('fx'))$('fx').addEventListener('keydown',openRowKey);
 drawHoyStrip();drawHoy();
 document.addEventListener('pmdata',ready);draw();if(window.PMD)ready();
 setTimeout(function(){if(!P){$('fx').innerHTML='<p class="sub">No se encontró datos_ligas.json. Ejecuta actualizar.js y sube el archivo, o cárgalo con el botón de la sección Ligas.</p>';$('fxNote').textContent='Sin datos'}},5000);
@@ -728,10 +744,10 @@ window.addEventListener('hashchange',sync);
 sync();
 })();
 </script>
-<script src="partido.js"></script>
 <script src="rachas.js"></script>
 <script src="remates.js"></script>
   <script src="estadisticas.js"></script>
+  <script src="partido.js"></script>
 <script>
 (function(){
   var I18N={

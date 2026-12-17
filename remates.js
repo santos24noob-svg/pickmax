@@ -47,7 +47,7 @@ function box(side,L){
   var title=side==='a'?'Mayor promedio de remates':'Más remates recibe';
   var sub=side==='a'?'Equipos con más remates por partido en promedio':'Equipos que más conceden remates por partido';
   var btns=['g','l','v'].map(function(x){
-    return '<button data-s="'+side+'" data-m="'+x+'"'+(x===m?' class="on"':'')+'>'+NAMES[x]+'</button>';
+    return '<button type="button" data-s="'+side+'" data-m="'+x+'"'+(x===m?' class="on"':'')+'>'+NAMES[x]+'</button>';
   }).join('');
   var body;
   if(!rows.length){
@@ -84,10 +84,10 @@ function table(L){
     rows.sort(function(p,q){return q[f]-p[f]});
   }
   var mb=['g','l','v'].map(function(x){
-    return '<button data-tm="'+x+'"'+(x===tmode?' class="on"':'')+'>'+NAMES[x]+'</button>';
+    return '<button type="button" data-tm="'+x+'"'+(x===tmode?' class="on"':'')+'>'+NAMES[x]+'</button>';
   }).join('');
   var sb=[['a','Más remates a favor'],['b','Más remates en contra']].map(function(x){
-    return '<button data-ts="'+x[0]+'"'+(x[0]===tsort?' class="on"':'')+'>'+x[1]+'</button>';
+    return '<button type="button" data-ts="'+x[0]+'"'+(x[0]===tsort?' class="on"':'')+'>'+x[1]+'</button>';
   }).join('');
   var body;
   if(!rows.length){
@@ -113,13 +113,24 @@ function active(){
 
 function update(){
   if(!active()){rem.style.display='none';tb.style.display='';return}
+  var sx=window.scrollX,sy=window.scrollY,h=rem.offsetHeight;
+  if(h)rem.style.minHeight=h+'px';
   tb.style.display='none';rem.style.display='';
   var L=league();
   rem.innerHTML=box('a',L)+box('b',L)+table(L);
+  rem.style.minHeight='';
+  if(Math.abs(window.scrollY-sy)>2){
+    var root=document.documentElement,prev=root.style.scrollBehavior;
+    root.style.scrollBehavior='auto';
+    window.scrollTo(sx,sy);
+    root.style.scrollBehavior=prev;
+  }
 }
 
 rem.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
+  e.preventDefault();
+  e.stopPropagation();
   if(b.dataset.s){mode[b.dataset.s]=b.dataset.m}
   else if(b.dataset.tm){tmode=b.dataset.tm}
   else if(b.dataset.ts){tsort=b.dataset.ts}

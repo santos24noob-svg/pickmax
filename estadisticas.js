@@ -56,7 +56,7 @@ function card(tab,side,L){
   }
   var red=side==='b';
   var hd='<div class="ta-hd"><div><h3>'+c.t+'</h3><small>'+c.s+'</small></div><div class="ta-pills" data-mk="'+mk+'">'+
-    ['g','l','v'].map(function(x){return '<button data-m="'+x+'"'+(x===m?' class="on"':'')+'>'+NAMES[x]+'</button>'}).join('')+'</div></div>';
+    ['g','l','v'].map(function(x){return '<button type="button" data-m="'+x+'"'+(x===m?' class="on"':'')+'>'+NAMES[x]+'</button>'}).join('')+'</div></div>';
   if(!rows.length){
     var msg=!L?'Cargando datos… Si no aparecen, carga datos_ligas.json con el botón de arriba.'
       :m==='g'?'Esta fuente no trae '+cfg.label+' para esta liga o temporada.'
@@ -92,13 +92,24 @@ function update(){
 
   var tab=activeTab();
   if(!TABS[tab]){host.style.display='none';return}
+  var sx=window.scrollX,sy=window.scrollY,h=host.offsetHeight;
+  if(h)host.style.minHeight=h+'px';
   var L=league();
   host.style.display='grid';
   host.innerHTML=card(tab,'a',L)+card(tab,'b',L);
+  host.style.minHeight='';
+  if(Math.abs(window.scrollY-sy)>2){
+    var root=document.documentElement,prev=root.style.scrollBehavior;
+    root.style.scrollBehavior='auto';
+    window.scrollTo(sx,sy);
+    root.style.scrollBehavior=prev;
+  }
 }
 
 host.addEventListener('click',function(e){
   var b=e.target.closest('.ta-pills button');if(!b)return;
+  e.preventDefault();
+  e.stopPropagation();
   MODE[b.parentNode.dataset.mk]=b.dataset.m;
   update();
 });
