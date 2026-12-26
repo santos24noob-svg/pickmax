@@ -2,7 +2,7 @@
 (function () {
   var LEAGUES = {
     PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', FL1: 'Ligue 1',
-    BL1: 'Bundesliga', CL: 'Champions League', EL: 'Europa League', ECL: 'Conference League'
+    BL1: 'Bundesliga', BJL: '1A Pro League', CL: 'Champions League', EL: 'Europa League', ECL: 'Conference League'
   };
   var TZ = 'America/Lima';
   var P = null, J = null;

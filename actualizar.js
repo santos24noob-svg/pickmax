@@ -11,7 +11,7 @@ const HL_KEY = process.env.HIGHLIGHTLY_KEY;
 if (!TOKEN) { console.error('Falta la variable FD_TOKEN (tu token de football-data.org).'); process.exit(1); }
 
 // código football-data.org -> código del CSV en football-data.co.uk
-const LIGAS = { PL: 'E0', PD: 'SP1', SA: 'I1', FL1: 'F1', BL1: 'D1', PPL: 'P1' };
+const LIGAS = { PL: 'E0', PD: 'SP1', SA: 'I1', FL1: 'F1', BL1: 'D1' };
 // Ligas adicionales vía ESPN + CSV de football-data.co.uk
 const ESPN_LIGAS = { BJL: { slug: 'bel.1', csv: 'B1' } };
 
@@ -60,7 +60,6 @@ const ALIAS = {
   'st etienne': 'saint etienne', 'mgladbach': 'monchengladbach', 'ein frankfurt': 'frankfurt',
   'fc koln': 'koln', 'bayern munich': 'bayern', 'aek athens': 'pae aek',
   'psv eindhoven': 'psv', 'slavia prague': 'slavia praha',
-  'sp lisbon': 'sporting cp', 'sp braga': 'braga', 'guimaraes': 'vitoria',
   'st truiden': 'sint truiden', 'st gilloise': 'union saint gilloise', 'standard': 'standard liege', 'oh leuven': 'leuven'
 };
 
@@ -189,11 +188,13 @@ async function espnEventos(slug) {
       for (const ev of j.events || []) evMap.set(ev.id, ev);
     } catch (_) { /* ignora equipo individual si falla */ }
   });
-  // Complementa con el scoreboard de toda la temporada (ago-jun) para no perder ninguna jornada
+  // Complementa con el scoreboard (hoy y próximos 14 días) para no perder partidos programados
   try {
+    const fmt = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
+    const d0 = new Date(Date.now() - 2 * 864e5), d1 = new Date(Date.now() + 14 * 864e5);
     const urls = [
       'https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard',
-      'https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard?dates=' + YR + '0801-' + (YR + 1) + '0630&limit=1000'
+      'https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard?dates=' + fmt(d0) + '-' + fmt(d1)
     ];
     for (const u of urls) {
       const r = await fetch(u);
@@ -481,14 +482,7 @@ async function cargarHighlightly(code, leagueId, hlCache) {
 
       out[code] = { standings, matches: { matches: msClean }, scorers, stats, kpi };
     } catch (e) {
-      console.warn('  ✗ ' + code + ' falló (' + e.message + ').');
-      if (code === 'PPL') {
-        try {
-          console.log('  → Respaldo ESPN para PPL (por.1 + CSV P1)');
-          out[code] = await cargarEspn('por.1', previo[code]?.matches?.matches, 'P1');
-          continue;
-        } catch (e2) { console.warn('  ✗ Respaldo PPL falló:', e2.message); }
-      }
+      console.warn('  ✗ ' + code + ' falló (' + e.message + '). Se conservan los datos anteriores.');
       if (previo[code]) out[code] = previo[code];
     }
   }
@@ -498,14 +492,7 @@ async function cargarHighlightly(code, leagueId, hlCache) {
     try {
       out[code] = await cargarEspn(cfg.slug, previo[code]?.matches?.matches, cfg.csv);
     } catch (e) {
-      console.warn('  ✗ ' + code + ' falló (' + e.message + ').');
-      if (code === 'PPL') {
-        try {
-          console.log('  → Respaldo ESPN para PPL (por.1 + CSV P1)');
-          out[code] = await cargarEspn('por.1', previo[code]?.matches?.matches, 'P1');
-          continue;
-        } catch (e2) { console.warn('  ✗ Respaldo PPL falló:', e2.message); }
-      }
+      console.warn('  ✗ ' + code + ' falló (' + e.message + '). Se conservan los datos anteriores.');
       if (previo[code]) out[code] = previo[code];
     }
   }
@@ -524,14 +511,7 @@ async function cargarHighlightly(code, leagueId, hlCache) {
       }
       out[code] = await cargarEspn(slug, previo[code]?.matches?.matches);
     } catch (e) {
-      console.warn('  ✗ ' + code + ' falló (' + e.message + ').');
-      if (code === 'PPL') {
-        try {
-          console.log('  → Respaldo ESPN para PPL (por.1 + CSV P1)');
-          out[code] = await cargarEspn('por.1', previo[code]?.matches?.matches, 'P1');
-          continue;
-        } catch (e2) { console.warn('  ✗ Respaldo PPL falló:', e2.message); }
-      }
+      console.warn('  ✗ ' + code + ' falló (' + e.message + '). Se conservan los datos anteriores.');
       if (previo[code]) out[code] = previo[code];
     }
   }
