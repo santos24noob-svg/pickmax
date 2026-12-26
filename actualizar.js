@@ -11,7 +11,9 @@ const HL_KEY = process.env.HIGHLIGHTLY_KEY;
 if (!TOKEN) { console.error('Falta la variable FD_TOKEN (tu token de football-data.org).'); process.exit(1); }
 
 // código football-data.org -> código del CSV en football-data.co.uk
-const LIGAS = { PL: 'E0', PD: 'SP1', SA: 'I1', FL1: 'F1', BL1: 'D1' };
+const LIGAS = { PL: 'E0', PD: 'SP1', SA: 'I1', FL1: 'F1', BL1: 'D1', PPL: 'P1' };
+// Ligas adicionales vía ESPN + CSV de football-data.co.uk
+const ESPN_LIGAS = { BJL: { slug: 'bel.1', csv: 'B1' } };
 
 const hoy = new Date();
 const YR = hoy.getUTCMonth() >= 6 ? hoy.getUTCFullYear() : hoy.getUTCFullYear() - 1; // la temporada empieza en agosto
@@ -57,7 +59,9 @@ const ALIAS = {
   'vallecano': 'rayo', 'espanol': 'espanyol', 'inter': 'internazionale', 'paris sg': 'paris saint germain',
   'st etienne': 'saint etienne', 'mgladbach': 'monchengladbach', 'ein frankfurt': 'frankfurt',
   'fc koln': 'koln', 'bayern munich': 'bayern', 'aek athens': 'pae aek',
-  'psv eindhoven': 'psv', 'slavia prague': 'slavia praha'
+  'psv eindhoven': 'psv', 'slavia prague': 'slavia praha',
+  'sp lisbon': 'sporting cp', 'sp braga': 'braga', 'guimaraes': 'vitoria',
+  'st truiden': 'sint truiden', 'st gilloise': 'union saint gilloise', 'standard': 'standard liege', 'oh leuven': 'leuven'
 };
 
 function emparejar(nombreCsv, equipos) {
@@ -239,7 +243,7 @@ async function espnFilasStats(slug, events) {
   return filas.filter(Boolean);
 }
 
-async function cargarEspn(slug, prevMatches) {
+async function cargarEspn(slug, prevMatches, csvCode) {
   const stRes = await fetch('https://site.api.espn.com/apis/v2/sports/soccer/' + slug + '/standings');
   if (!stRes.ok) throw new Error('ESPN standings ' + stRes.status);
   const stJson = await stRes.json();
@@ -281,7 +285,11 @@ async function cargarEspn(slug, prevMatches) {
     cands: [norm(x.team.name), norm(x.team.shortName || '')].filter(Boolean)
   }));
   const sinPareja = new Set();
-  const filas = await espnFilasStats(slug, evs);
+  let filas = [];
+  if (csvCode) {
+    try { filas = await csv(csvCode); } catch (e) { console.warn('  sin CSV ' + csvCode + ':', e.message); }
+  }
+  if (!filas.length) filas = await espnFilasStats(slug, evs);
   const { stats, kpi } = filas.length ? calcular(filas, equipos, sinPareja) : statsDesdePartidos(ms);
   if (sinPareja.size) console.warn('  ⚠ Equipos sin pareja (' + slug + '):', [...sinPareja].join(', '));
   return { standings: { season: { startDate: YR + '-09-01' }, standings: [{ table }] }, matches: { matches: ms }, scorers: null, stats, kpi };
@@ -474,6 +482,16 @@ async function cargarHighlightly(code, leagueId, hlCache) {
       if (sinPareja.size) console.warn('  ⚠ Equipos sin pareja (agrégalos a ALIAS):', [...sinPareja].join(', '));
 
       out[code] = { standings, matches: { matches: msClean }, scorers, stats, kpi };
+    } catch (e) {
+      console.warn('  ✗ ' + code + ' falló (' + e.message + '). Se conservan los datos anteriores.');
+      if (previo[code]) out[code] = previo[code];
+    }
+  }
+
+  for (const [code, cfg] of Object.entries(ESPN_LIGAS)) {
+    console.log('→', code, '(ESPN ' + cfg.slug + ' + CSV ' + cfg.csv + ')');
+    try {
+      out[code] = await cargarEspn(cfg.slug, previo[code]?.matches?.matches, cfg.csv);
     } catch (e) {
       console.warn('  ✗ ' + code + ' falló (' + e.message + '). Se conservan los datos anteriores.');
       if (previo[code]) out[code] = previo[code];
