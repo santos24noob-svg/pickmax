@@ -583,7 +583,7 @@ function openMatch(detail){
   state.open=true;
   state.lg=detail.lg;
   state.match=m;
-  state.tab='Estadísticas';
+  state.tab=detail.tab||'Estadísticas';
   state.sub='General';
   bg.classList.add('open');
   bg.scrollTop=0;
