@@ -12,6 +12,7 @@ if (!TOKEN) { console.error('Falta la variable FD_TOKEN (tu token de football-da
 
 // código football-data.org -> código del CSV en football-data.co.uk
 const LIGAS = { PL: 'E0', PD: 'SP1', SA: 'I1', FL1: 'F1', BL1: 'D1' };
+const ESPN_LIGAS_RESPALDO = { PL: 'eng.1', PD: 'esp.1', SA: 'ita.1', FL1: 'fra.1', BL1: 'ger.1' };
 // Ligas adicionales vía ESPN + CSV de football-data.co.uk
 const ESPN_LIGAS = { BJL: { slug: 'bel.1', csv: 'B1' } };
 
@@ -483,8 +484,15 @@ async function cargarHighlightly(code, leagueId, hlCache) {
 
       out[code] = { standings, matches: { matches: msClean }, scorers, stats, kpi };
     } catch (e) {
-      console.warn('  ✗ ' + code + ' falló (' + e.message + '). Se conservan los datos anteriores.');
-      if (previo[code]) out[code] = previo[code];
+      console.warn('  ✗ ' + code + ' falló en football-data.org (' + e.message + '). Usando respaldo ESPN + CSV ' + csvCode);
+      try {
+        const espnData = await cargarEspn(ESPN_LIGAS_RESPALDO[code], previo[code]?.matches?.matches, csvCode);
+        if (!espnData.scorers && previo[code]?.scorers) espnData.scorers = previo[code].scorers;
+        out[code] = espnData;
+      } catch (e2) {
+        console.warn('  ✗ Respaldo ESPN también falló para ' + code + ' (' + e2.message + '). Se conservan los datos anteriores.');
+        if (previo[code]) out[code] = previo[code];
+      }
     }
   }
 
@@ -493,8 +501,15 @@ async function cargarHighlightly(code, leagueId, hlCache) {
     try {
       out[code] = await cargarEspn(cfg.slug, previo[code]?.matches?.matches, cfg.csv);
     } catch (e) {
-      console.warn('  ✗ ' + code + ' falló (' + e.message + '). Se conservan los datos anteriores.');
-      if (previo[code]) out[code] = previo[code];
+      console.warn('  ✗ ' + code + ' falló en football-data.org (' + e.message + '). Usando respaldo ESPN + CSV ' + csvCode);
+      try {
+        const espnData = await cargarEspn(ESPN_LIGAS_RESPALDO[code], previo[code]?.matches?.matches, csvCode);
+        if (!espnData.scorers && previo[code]?.scorers) espnData.scorers = previo[code].scorers;
+        out[code] = espnData;
+      } catch (e2) {
+        console.warn('  ✗ Respaldo ESPN también falló para ' + code + ' (' + e2.message + '). Se conservan los datos anteriores.');
+        if (previo[code]) out[code] = previo[code];
+      }
     }
   }
 
@@ -512,8 +527,15 @@ async function cargarHighlightly(code, leagueId, hlCache) {
       }
       out[code] = await cargarEspn(slug, previo[code]?.matches?.matches);
     } catch (e) {
-      console.warn('  ✗ ' + code + ' falló (' + e.message + '). Se conservan los datos anteriores.');
-      if (previo[code]) out[code] = previo[code];
+      console.warn('  ✗ ' + code + ' falló en football-data.org (' + e.message + '). Usando respaldo ESPN + CSV ' + csvCode);
+      try {
+        const espnData = await cargarEspn(ESPN_LIGAS_RESPALDO[code], previo[code]?.matches?.matches, csvCode);
+        if (!espnData.scorers && previo[code]?.scorers) espnData.scorers = previo[code].scorers;
+        out[code] = espnData;
+      } catch (e2) {
+        console.warn('  ✗ Respaldo ESPN también falló para ' + code + ' (' + e2.message + '). Se conservan los datos anteriores.');
+        if (previo[code]) out[code] = previo[code];
+      }
     }
   }
 
