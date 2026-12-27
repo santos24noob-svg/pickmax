@@ -188,20 +188,21 @@ async function espnEventos(slug) {
       for (const ev of j.events || []) evMap.set(ev.id, ev);
     } catch (_) { /* ignora equipo individual si falla */ }
   });
-  // Complementa con el scoreboard (hoy y próximos 14 días) para no perder partidos programados
+  // Complementa con todas las fechas del calendario oficial del scoreboard de ESPN (pasadas y futuras)
   try {
-    const fmt = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
-    const d0 = new Date(Date.now() - 2 * 864e5), d1 = new Date(Date.now() + 14 * 864e5);
-    const urls = [
-      'https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard',
-      'https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard?dates=' + fmt(d0) + '-' + fmt(d1)
-    ];
-    for (const u of urls) {
-      const r = await fetch(u);
-      if (!r.ok) continue;
-      const j = await r.json();
-      for (const ev of j.events || []) evMap.set(ev.id, ev);
-    }
+    const sb0 = await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard').then((r) => r.ok ? r.json() : null);
+    for (const ev of sb0?.events || []) evMap.set(ev.id, ev);
+    const cal = sb0?.leagues?.[0]?.calendar || [];
+    await enLotes(cal, 6, async (d) => {
+      try {
+        const ymd = String(d).slice(0, 10).replace(/-/g, '');
+        if (!ymd) return;
+        const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard?dates=' + ymd);
+        if (!r.ok) return;
+        const j = await r.json();
+        for (const ev of j.events || []) evMap.set(ev.id, ev);
+      } catch (_) { /* ignora fecha individual si falla */ }
+    });
   } catch (_) { /* ignora si scoreboard falla */ }
   return [...evMap.values()].sort((a, b) => new Date(a.date) - new Date(b.date));
 }
