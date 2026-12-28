@@ -1,7 +1,8 @@
 // rachas.js · Sección "Rachas" modernizada de PickMax (Equipos + Jugadores reales con boxscores partido a partido)
 (function () {
   var LIGAS = {
-    PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', BL1: 'Bundesliga', FL1: 'Ligue 1', BJL: '1A Pro League',
+    PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', BL1: 'Bundesliga', FL1: 'Ligue 1',
+    PPL: 'Primeira Liga', BJL: '1A Pro League', AUL: 'A-League',
     CL: 'Champions League', EL: 'Europa League', ECL: 'Conference League'
   };
 

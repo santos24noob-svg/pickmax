@@ -7,7 +7,9 @@
     SA: { n: 'Serie A', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500/12.png', ac: '#008fd7' },
     FL1: { n: 'Ligue 1', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500/9.png', ac: '#2563eb' },
     BL1: { n: 'Bundesliga', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500/10.png', ac: '#dc2626' },
+    PPL: { n: 'Primeira Liga', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500/14.png', ac: '#16a34a' },
     BJL: { n: '1A Pro League', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500/6.png', ac: '#eab308' },
+    AUL: { n: 'A-League', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500/1308.png', ac: '#0ea5e9' },
     CL: { n: 'Champions League', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500/2.png', ac: '#1d4ed8' },
     EL: { n: 'Europa League', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500/2310.png', ac: '#f97316' },
     ECL: { n: 'Conference League', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500/20296.png', ac: '#10b981' }

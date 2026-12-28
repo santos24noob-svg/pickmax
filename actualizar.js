@@ -11,10 +11,10 @@ const HL_KEY = process.env.HIGHLIGHTLY_KEY;
 if (!TOKEN) { console.error('Falta la variable FD_TOKEN (tu token de football-data.org).'); process.exit(1); }
 
 // código football-data.org -> código del CSV en football-data.co.uk
-const LIGAS = { PL: 'E0', PD: 'SP1', SA: 'I1', FL1: 'F1', BL1: 'D1' };
-const ESPN_LIGAS_RESPALDO = { PL: 'eng.1', PD: 'esp.1', SA: 'ita.1', FL1: 'fra.1', BL1: 'ger.1' };
-// Ligas adicionales vía ESPN + CSV de football-data.co.uk
-const ESPN_LIGAS = { BJL: { slug: 'bel.1', csv: 'B1' } };
+const LIGAS = { PL: 'E0', PD: 'SP1', SA: 'I1', FL1: 'F1', BL1: 'D1', PPL: 'P1' };
+const ESPN_LIGAS_RESPALDO = { PL: 'eng.1', PD: 'esp.1', SA: 'ita.1', FL1: 'fra.1', BL1: 'ger.1', PPL: 'por.1' };
+// Ligas adicionales vía ESPN + CSV de football-data.co.uk (si existe)
+const ESPN_LIGAS = { BJL: { slug: 'bel.1', csv: 'B1' }, AUL: { slug: 'aus.1', csv: null } };
 
 const hoy = new Date();
 const YR = hoy.getUTCMonth() >= 6 ? hoy.getUTCFullYear() : hoy.getUTCFullYear() - 1; // la temporada empieza en agosto
@@ -59,21 +59,26 @@ const ALIAS = {
   'wolves': 'wolverhampton', 'ath madrid': 'atletico', 'ath bilbao': 'athletic', 'sociedad': 'real sociedad',
   'vallecano': 'rayo', 'espanol': 'espanyol', 'inter': 'internazionale', 'paris sg': 'paris saint germain',
   'st etienne': 'saint etienne', 'mgladbach': 'monchengladbach', 'ein frankfurt': 'frankfurt',
-  'fc koln': 'koln', 'bayern munich': 'bayern', 'aek athens': 'pae aek',
+  'fc koln': 'fc cologne', 'bayern munich': 'bayern', 'aek athens': 'pae aek',
   'psv eindhoven': 'psv', 'slavia prague': 'slavia praha',
-  'st truiden': 'sint truiden', 'st gilloise': 'union saint gilloise', 'standard': 'standard liege', 'oh leuven': 'leuven'
+  'la coruna': 'deportivo', 'sp lisbon': 'sporting', 'sp braga': 'braga', 'guimaraes': 'vitoria',
+  'st truiden': 'sint truiden', 'st gilloise': 'union st gilloise', 'standard': 'standard liege', 'oh leuven': 'leuven'
 };
 
 function emparejar(nombreCsv, equipos) {
-  const k = ALIAS[norm(nombreCsv)] || norm(nombreCsv), kt = k.split(' ');
+  const raw = norm(nombreCsv), al = ALIAS[raw];
+  const keys = al && al !== raw ? [raw, al] : [raw];
   let mejor = null, ms = 0;
-  for (const e of equipos) for (const c of e.cands) {
-    const ct = c.split(' ');
-    let s = 0;
-    if (c === k) s = 4;
-    else if (kt.every((t) => ct.includes(t))) s = 3 - ct.length / 100;
-    else if (k.length >= 4 && c.includes(k)) s = 2;
-    if (s > ms) { ms = s; mejor = e; }
+  for (const k of keys) {
+    const kt = k.split(' ');
+    for (const e of equipos) for (const c of e.cands) {
+      const ct = c.split(' ');
+      let s = 0;
+      if (c === k) s = 4;
+      else if (kt.every((t) => ct.includes(t))) s = 3 - ct.length / 100;
+      else if (k.length >= 4 && c.includes(k)) s = 2;
+      if (s > ms) { ms = s; mejor = e; }
+    }
   }
   return mejor;
 }

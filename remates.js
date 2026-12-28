@@ -1,7 +1,7 @@
 /* PickMax · Remates Totales: tarjetas analíticas estilo DashFut (GRAL · LOCAL · VISITA) + tabla general */
 (function(){
 var $=function(i){return document.getElementById(i)};
-var CODES={'Premier League':'PL',LaLiga:'PD','Serie A':'SA','Ligue 1':'FL1',Bundesliga:'BL1','1A Pro League':'BJL','Champions League':'CL','Europa League':'EL','Conference League':'ECL'};
+var CODES={'Premier League':'PL',LaLiga:'PD','Serie A':'SA','Ligue 1':'FL1',Bundesliga:'BL1','Primeira Liga':'PPL','1A Pro League':'BJL','A-League':'AUL','Champions League':'CL','Europa League':'EL','Conference League':'ECL'};
 var KEYS={g:['s','sa','pj'],l:['sL','saL','pjL'],v:['sV','saV','pjV']};
 var NAMES={g:'GRAL',l:'LOCAL',v:'VISITA'};
 var mode={a:'g',b:'g',act:'g',dom:'g'};
