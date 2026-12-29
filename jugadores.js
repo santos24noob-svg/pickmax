@@ -212,19 +212,30 @@ async function collectLeague(code, slug, refTeams) {
     const aBox = bt.find((x) => x.homeAway === 'away' || x.team?.id === ac.team?.id) || bt[1];
     if (hBox?.statistics?.length && aBox?.statistics?.length) {
       const hs = hBox.statistics, as = aBox.statistics;
-      const pushBox = (key, cond, mine, opp, g1, g2) => {
+      const pushBox = (key, oppName, cond, gf, ga, mine, opp, g1, g2) => {
         const s = statNum(mine, 'totalShots');
+        const sa = statNum(opp, 'totalShots');
         const st = statNum(mine, 'shotsOnTarget');
+        const sta = statNum(opp, 'shotsOnTarget');
         const cf = statNum(mine, 'wonCorners');
         const ca = statNum(opp, 'wonCorners');
         const y = statNum(mine, 'yellowCards');
+        const ya = statNum(opp, 'yellowCards');
         const r = statNum(mine, 'redCards');
         const rr = statNum(opp, 'redCards');
         const f = statNum(mine, 'foulsCommitted');
-        getTeamLog(key).push({ cond, s, st, cf, ca, y, r, rr, f, g1: hasHalves ? g1 : null, g2: hasHalves ? g2 : null });
+        const fa = statNum(opp, 'foulsCommitted');
+        const of = statNum(mine, 'offsides');
+        const ofr = statNum(opp, 'offsides');
+        const t = (y != null ? y : 0) + (r != null ? r : 0);
+        const tr = (ya != null ? ya : 0) + (rr != null ? rr : 0);
+        const d = String(ev.date || '').slice(0, 10);
+        getTeamLog(key).push({ d, opp: oppName, cond, gf, ga, s, sa, st, sta, cf, ca, y, r, rr, t: (y != null || r != null) ? t : null, tr: (ya != null || rr != null) ? tr : null, f, fa, of, ofr, g1: hasHalves ? g1 : null, g2: hasHalves ? g2 : null });
       };
-      pushBox(hKey, 'L', hs, as, h1t, h2t);
-      pushBox(aKey, 'V', as, hs, a1t, a2t);
+      const hOpp = ac.team?.shortDisplayName || ac.team?.displayName || aKey;
+      const aOpp = hc.team?.shortDisplayName || hc.team?.displayName || hKey;
+      pushBox(hKey, hOpp, 'L', hScore, aScore, hs, as, h1t, h2t);
+      pushBox(aKey, aOpp, 'V', aScore, hScore, as, hs, a1t, a2t);
     }
 
     /* 3. Player rosters (boxscores por jugador por partido) */
@@ -318,7 +329,9 @@ async function collectLeague(code, slug, refTeams) {
         l80: tri((l) => safeLine80(nums(l, 'f'))),
         p10: tri((l) => pctGe(nums(l, 'f'), 10)),
         p14: tri((l) => pctGe(nums(l, 'f'), 14))
-      }
+      },
+      hist: logs.slice().sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 20)
+        .map((x) => [x.d, x.opp, x.cond, x.gf, x.ga, x.s, x.sa, x.st, x.sta, x.cf, x.ca, x.f, x.fa, x.t, x.tr, x.of, x.ofr])
     };
   }
 

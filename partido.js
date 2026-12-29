@@ -33,6 +33,7 @@
     open: false, lg: null, match: null, tab: 'Estadísticas', sub: 'General',
     periodH: 'all', periodA: 'all', periodS: 'all', teamSw: 'h',
     openHistH: false, openHistA: false, histFltH: 'all', histFltA: 'all',
+    openStatLog: null, statLogFlt: 'all',
     probCat: 'all', jmkt: 'st', jline: 1, jteam: 'all', jult: 10
   };
 
@@ -207,6 +208,18 @@
     '.rp-link:hover{color:var(--em);opacity:1}',
     '.rp-ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:.83rem;color:var(--tx)}',
     '.rp-ul li small{color:var(--mut)}',
+    '.ms-log-box{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:4px;margin-bottom:4px}',
+    '.ms-log-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:.76rem;color:var(--mut)}',
+    '.ms-log-flts{display:flex;gap:4px}',
+    '.ms-log-flts button{font:inherit;font-size:.7rem;font-weight:700;cursor:pointer;background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:7px;padding:3px 9px}',
+    '.ms-log-flts button.on{border-color:var(--em);color:var(--em);background:rgba(16,217,140,.12)}',
+    '.ms-log-rows{display:grid;gap:6px;max-height:320px;overflow-y:auto}',
+    '.ms-log-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:.82rem}',
+    '.ms-log-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}',
+    '.ms-log-opp{font-family:ui-monospace,Consolas,monospace;font-size:.72rem;padding:2px 7px;border-radius:6px;background:rgba(245,158,11,.14);color:var(--am);font-weight:700;white-space:nowrap}',
+    '.ms-log-r{display:flex;align-items:center;gap:8px;flex-shrink:0;font-family:ui-monospace,Consolas,monospace}',
+    '.ms-log-own{font-weight:800;color:var(--em);font-size:.86rem}',
+    '.ms-log-tot{font-size:.72rem;color:var(--mut);background:var(--bg2);border:1px solid var(--line);padding:2px 7px;border-radius:6px}',
     '@media(max-width:760px){.ms-2col,.pm-m-grid{grid-template-columns:1fr}.mp-spot{grid-template-columns:1fr;text-align:center;justify-items:center}.pm-m-hero{padding:16px 14px 28px}.pm-crest-ring{width:56px;height:56px}.pm-crest-ring img{width:38px;height:38px}}'
   ].join('\n');
   document.head.appendChild(css);
@@ -504,10 +517,41 @@
       return cFor + cAg + cTot + '<p class="ms-sec-ey">APUESTAS ESPECIALES</p><div class="ms-2col">' + spCard(m.H, 'LOCAL') + spCard(m.A, 'VISITA') + '</div>';
     }
 
-    var sumStack = function (label, unit, vH, vA) {
-      return '<p class="ms-sec-ey">' + label + '</p><div class="ms-sum-stack">' +
-        '<div class="ms-sum-bar' + (state.teamSw === 'h' ? ' on' : '') + '" data-tsw="h"><div class="ms-sum-bar-l">' + tmImg(m.H) + '<span>' + esc(m.H.n) + '</span></div><span class="ms-sum-bar-r">' + (vH != null ? Number(vH).toFixed(1) + ' ' + unit + ' ›' : '›') + '</span></div>' +
-        '<div class="ms-sum-bar' + (state.teamSw === 'a' ? ' on' : '') + '" data-tsw="a"><div class="ms-sum-bar-l">' + tmImg(m.A) + '<span>' + esc(m.A.n) + '</span></div><span class="ms-sum-bar-r">' + (vA != null ? Number(vA).toFixed(1) + ' ' + unit + ' ›' : '›') + '</span></div>' +
+    var renderStatLog = function (tm, ex, idxPair, unit) {
+      var hist = ex && ex.hist ? ex.hist : [];
+      var flt = state.statLogFlt || 'all';
+      var list = hist.filter(function (r) {
+        if (flt !== 'all' && r[2] !== flt) return false;
+        return r[idxPair[0]] != null || r[idxPair[1]] != null;
+      });
+      var fltsHtml = '<div class="ms-log-flts">' +
+        [['all', 'Todos'], ['L', 'Local'], ['V', 'Visita']].map(function (x) {
+          return '<button type="button" data-slflt="' + x[0] + '"' + (flt === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
+        }).join('') + '</div>';
+      var body = list.length ? '<div class="ms-log-rows">' + list.map(function (r) {
+        var myV = r[idxPair[0]], oppV = r[idxPair[1]];
+        var tot = (myV != null && oppV != null) ? (myV + oppV) : null;
+        return '<div class="ms-log-row">' +
+          '<div class="ms-log-l">' +
+            '<span class="ms-log-opp">Rival: ' + (oppV != null ? oppV : '-') + '</span>' +
+            '<span><b>' + esc(r[2]) + '</b> vs ' + esc(r[1]) + ' <small style="color:var(--mut)">(' + r[3] + '–' + r[4] + ' · ' + esc(r[0].slice(5)) + ')</small></span>' +
+          '</div>' +
+          '<div class="ms-log-r">' +
+            '<span class="ms-log-own">' + (myV != null ? myV : '-') + ' ' + unit + '</span>' +
+            (tot != null ? '<span class="ms-log-tot">Tot ' + tot + '</span>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('') + '</div>'
+        : '<p class="sub" style="margin:0;font-size:.8rem">Sin registros partido a partido aún para este filtro. Se cargan desde datos_jugadores.json.</p>';
+      return '<div class="ms-log-box"><div class="ms-log-hd"><span>Últimos partidos de <b>' + esc(tm.n) + '</b> (' + list.length + ') · Izq: Rival / Der: Propios</span>' + fltsHtml + '</div>' + body + '</div>';
+    };
+
+    var sumStack = function (label, unit, vH, vA, idxPair) {
+      var barH = '<div class="ms-sum-bar' + (state.teamSw === 'h' ? ' on' : '') + '" data-tsw="h"><div class="ms-sum-bar-l">' + tmImg(m.H) + '<span>' + esc(m.H.n) + '</span></div><span class="ms-sum-bar-r">' + (vH != null ? Number(vH).toFixed(1) + ' ' + unit : '') + (state.openStatLog === 'h' ? ' ⌄' : ' ›') + '</span></div>';
+      var barA = '<div class="ms-sum-bar' + (state.teamSw === 'a' ? ' on' : '') + '" data-tsw="a"><div class="ms-sum-bar-l">' + tmImg(m.A) + '<span>' + esc(m.A.n) + '</span></div><span class="ms-sum-bar-r">' + (vA != null ? Number(vA).toFixed(1) + ' ' + unit : '') + (state.openStatLog === 'a' ? ' ⌄' : ' ›') + '</span></div>';
+      return '<p class="ms-sec-ey">' + label + ' · <small style="font-weight:400;opacity:.75">toca un equipo para ver partido a partido</small></p><div class="ms-sum-stack">' +
+        barH + (idxPair && state.openStatLog === 'h' ? renderStatLog(m.H, exH, idxPair, unit.split('/')[0]) : '') +
+        barA + (idxPair && state.openStatLog === 'a' ? renderStatLog(m.A, exA, idxPair, unit.split('/')[0]) : '') +
       '</div>';
     };
 
@@ -520,13 +564,13 @@
         ['% partidos +10 remates', curEx.rem.p10[0] + '%', curEx.rem.p10[1] + '%', curEx.rem.p10[2] + '%'],
         ['% partidos +15 remates', curEx.rem.p15[0] + '%', curEx.rem.p15[1] + '%', curEx.rem.p15[2] + '%']
       ] : [];
-      return sumStack('REMATES POR PARTIDO', 'rem/pdo', sH.s, sA.s) +
+      return sumStack('REMATES POR PARTIDO', 'rem/pdo', sH.s, sA.s, [5, 6]) +
         renderPoissonMatrix('ANÁLISIS HISTÓRICO · REMATES TOTALES', 'rem', m, curS.s, curS.sL, curS.sV, [8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5], rEx);
     }
 
     if (sub === 'Tiros al arco') {
       var accEx = curEx && curEx.rem && curEx.rem.acc ? [['Precisión al arco %', curEx.rem.acc[0] + '%', curEx.rem.acc[1] + '%', curEx.rem.acc[2] + '%']] : [];
-      return sumStack('TIROS AL ARCO POR PARTIDO', 'arco/pdo', sH.st, sA.st) +
+      return sumStack('TIROS AL ARCO POR PARTIDO', 'arco/pdo', sH.st, sA.st, [7, 8]) +
         renderPoissonMatrix('ANÁLISIS HISTÓRICO · TIROS AL ARCO', 'arco', m, curS.st, curS.stL, curS.stV, [2.5, 3.5, 4.5, 5.5, 6.5], accEx);
     }
 
@@ -550,7 +594,7 @@
             rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="ms-cell-hi">' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>'; }).join('') +
           '</tbody></table></div>';
       };
-      return sumStack('CÓRNERS POR PARTIDO', 'cór/pdo', sH.c, sA.c) +
+      return sumStack('CÓRNERS POR PARTIDO', 'cór/pdo', sH.c, sA.c, [9, 10]) +
         '<p class="ms-sec-ey">ESTADÍSTICAS DE CÓRNERS POR EQUIPO</p>' +
         '<div class="ms-2col">' + corCard(m.H, sH, exH) + corCard(m.A, sA, exA) + '</div>';
     }
@@ -561,7 +605,7 @@
         ['% partidos +10 faltas', curEx.fal.p10[0] + '%', curEx.fal.p10[1] + '%', curEx.fal.p10[2] + '%'],
         ['% partidos +14 faltas', curEx.fal.p14[0] + '%', curEx.fal.p14[1] + '%', curEx.fal.p14[2] + '%']
       ] : [];
-      return sumStack('FALTAS POR PARTIDO', 'fal/pdo', sH.fa, sA.fa) +
+      return sumStack('FALTAS POR PARTIDO', 'fal/pdo', sH.fa, sA.fa, [11, 12]) +
         renderPoissonMatrix('FALTAS POR EQUIPO · FALTAS COMETIDAS', 'fal', m, curS.fa, curS.faL, curS.faV, [8.5, 9.5, 10.5, 11.5, 12.5, 13.5], fEx);
     }
 
@@ -588,13 +632,13 @@
             return '<tr><td>Over ' + th.toFixed(1) + ' tarjetas</td><td' + cellCls(p, 65, 25) + '>' + p + '%</td><td>' + (sH.tL || sH.t).toFixed(1) + '</td><td>' + (sA.tV || sA.t).toFixed(1) + '</td></tr>';
           }).join('') +
         '</tbody></table></div>' : '';
-      return sumStack('TARJETAS POR PARTIDO', 'tarj/pdo', sH.t, sA.t) +
+      return sumStack('TARJETAS POR PARTIDO', 'tarj/pdo', sH.t, sA.t, [13, 14]) +
         renderPoissonMatrix('TARJETAS PROPIAS', 'tarj', m, curS.t, curS.tL, curS.tV, [0.5, 1.5, 2.5, 3.5], tEx) + redCard + totCard;
     }
 
     if (sub === 'Offsides') {
       if (sH.of == null && sA.of == null) return '';
-      return sumStack('FUERAS DE JUEGO · POR PARTIDO', 'off/pdo', sH.of, sA.of) +
+      return sumStack('FUERAS DE JUEGO · POR PARTIDO', 'off/pdo', sH.of, sA.of, [15, 16]) +
         renderPoissonMatrix('OFFSIDES POR EQUIPO', 'off', m, curS.of, curS.of, curS.of, [0.5, 1.5, 2.5, 3.5], []);
     }
     return '';
@@ -1309,7 +1353,7 @@
     state.open = true; state.lg = detail.lg; state.match = m;
     state.tab = (m.s === 'FINISHED' && m.h != null) ? 'Resumen' : 'Estadísticas';
     state.sub = 'General'; state.periodH = 'all'; state.periodA = 'all'; state.periodS = 'all';
-    state.teamSw = 'h'; state.openHistH = false; state.openHistA = false; state.probCat = 'all';
+    state.teamSw = 'h'; state.openHistH = false; state.openHistA = false; state.openStatLog = null; state.statLogFlt = 'all'; state.probCat = 'all';
     bg.classList.add('open');
     bg.scrollTop = 0;
     document.body.style.overflow = 'hidden';
@@ -1341,7 +1385,9 @@
       render(); return;
     }
     var sw = e.target.closest('[data-tsw]');
-    if (sw) { state.teamSw = sw.dataset.tsw; render(); return; }
+    if (sw) { var side = sw.dataset.tsw; state.teamSw = side; state.openStatLog = (state.openStatLog === side ? null : side); render(); return; }
+    var slf = e.target.closest('[data-slflt]');
+    if (slf) { state.statLogFlt = slf.dataset.slflt; render(); return; }
     var ht = e.target.closest('[data-histtog]');
     if (ht) { if (ht.dataset.histtog === 'h') state.openHistH = !state.openHistH; else state.openHistA = !state.openHistA; render(); return; }
     var hf = e.target.closest('[data-histflt]');
