@@ -208,18 +208,28 @@
     '.rp-link:hover{color:var(--em);opacity:1}',
     '.rp-ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:.83rem;color:var(--tx)}',
     '.rp-ul li small{color:var(--mut)}',
-    '.ms-log-box{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:4px;margin-bottom:4px}',
+    '.ms-log-box{background:linear-gradient(180deg,rgba(16,40,28,.45),rgba(11,15,14,.92));border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px 14px;margin-top:4px;margin-bottom:6px;overflow-x:auto}',
     '.ms-log-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:.76rem;color:var(--mut)}',
     '.ms-log-flts{display:flex;gap:4px}',
     '.ms-log-flts button{font:inherit;font-size:.7rem;font-weight:700;cursor:pointer;background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:7px;padding:3px 9px}',
     '.ms-log-flts button.on{border-color:var(--em);color:var(--em);background:rgba(16,217,140,.12)}',
-    '.ms-log-rows{display:grid;gap:6px;max-height:320px;overflow-y:auto}',
-    '.ms-log-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:.82rem}',
-    '.ms-log-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}',
-    '.ms-log-opp{font-family:ui-monospace,Consolas,monospace;font-size:.72rem;padding:2px 7px;border-radius:6px;background:rgba(245,158,11,.14);color:var(--am);font-weight:700;white-space:nowrap}',
-    '.ms-log-r{display:flex;align-items:center;gap:8px;flex-shrink:0;font-family:ui-monospace,Consolas,monospace}',
-    '.ms-log-own{font-weight:800;color:var(--em);font-size:.86rem}',
-    '.ms-log-tot{font-size:.72rem;color:var(--mut);background:var(--bg2);border:1px solid var(--line);padding:2px 7px;border-radius:6px}',
+    '.ms-log-tbl{width:100%;border-collapse:collapse;font-size:.82rem;min-width:560px}',
+    '.ms-log-tbl th{font-size:.74rem;color:var(--mut);font-weight:600;text-transform:none;letter-spacing:0;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.1)}',
+    '.ms-log-tbl th.c{text-align:center}.ms-log-tbl th.r{text-align:right}',
+    '.ms-log-tbl td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle}',
+    '.ms-log-tbl tr:last-child td{border-bottom:0}',
+    '.ms-log-comp{display:flex;align-items:center;gap:8px;color:var(--tx);font-size:.78rem;white-space:nowrap}',
+    '.ms-log-comp img{width:18px;height:18px;object-fit:contain;background:#fff;border-radius:4px;padding:1px;margin:0!important}',
+    '.ms-log-res{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}',
+    '.ms-log-tm{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--tx);min-width:0}',
+    '.ms-log-tm.h{justify-content:flex-end;text-align:right}',
+    '.ms-log-tm.a{justify-content:flex-start;text-align:left}',
+    '.ms-log-tm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.ms-log-tm img{width:18px;height:18px;object-fit:contain;margin:0!important;flex-shrink:0}',
+    '.ms-log-sc{display:inline-block;min-width:48px;text-align:center;font-weight:800;font-size:.78rem;padding:3px 10px;border-radius:7px;color:#fff;font-family:ui-monospace,Consolas,monospace}',
+    '.ms-log-sc.w{background:#059669}.ms-log-sc.d{background:#d97706}.ms-log-sc.l{background:#dc2626}',
+    '.ms-log-val{text-align:right;font-family:ui-monospace,Consolas,monospace;font-weight:700;font-size:.86rem;color:var(--tx);white-space:nowrap}',
+    '.ms-log-val span{color:var(--mut);margin:0 5px}',
     '@media(max-width:760px){.ms-2col,.pm-m-grid{grid-template-columns:1fr}.mp-spot{grid-template-columns:1fr;text-align:center;justify-items:center}.pm-m-hero{padding:16px 14px 28px}.pm-crest-ring{width:56px;height:56px}.pm-crest-ring img{width:38px;height:38px}}'
   ].join('\n');
   document.head.appendChild(css);
@@ -517,41 +527,57 @@
       return cFor + cAg + cTot + '<p class="ms-sec-ey">APUESTAS ESPECIALES</p><div class="ms-2col">' + spCard(m.H, 'LOCAL') + spCard(m.A, 'VISITA') + '</div>';
     }
 
-    var renderStatLog = function (tm, ex, idxPair, unit) {
+    var findCrest = function (name) {
+      if (!L || !L.table) return '';
+      var low = String(name || '').toLowerCase();
+      var row = L.table.filter(function (x) {
+        var sn = (x.t.shortName || '').toLowerCase(), n = (x.t.name || '').toLowerCase();
+        return sn === low || n === low || (low.length >= 4 && (n.indexOf(low) !== -1 || low.indexOf(sn) !== -1));
+      })[0];
+      return row && row.t && row.t.c ? '<img src="' + esc(row.t.c) + '" alt="" onerror="this.remove()">' : '';
+    };
+
+    var renderStatLog = function (tm, ex, idxPair, statTitle) {
       var hist = ex && ex.hist ? ex.hist : [];
       var flt = state.statLogFlt || 'all';
       var list = hist.filter(function (r) {
         if (flt !== 'all' && r[2] !== flt) return false;
         return r[idxPair[0]] != null || r[idxPair[1]] != null;
       });
+      var lgInfo = LEAGUES[state.lg] || { n: state.lg, logo: '' };
+      var lgCell = '<div class="ms-log-comp">' + (lgInfo.logo ? '<img src="' + esc(lgInfo.logo) + '" alt="" onerror="this.remove()">' : '') + '<span>' + esc(lgInfo.n) + '</span></div>';
       var fltsHtml = '<div class="ms-log-flts">' +
         [['all', 'Todos'], ['L', 'Local'], ['V', 'Visita']].map(function (x) {
           return '<button type="button" data-slflt="' + x[0] + '"' + (flt === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
         }).join('') + '</div>';
-      var body = list.length ? '<div class="ms-log-rows">' + list.map(function (r) {
+      var body = list.length ? '<div style="max-height:360px;overflow-y:auto"><table class="ms-log-tbl"><thead><tr><th>Competición</th><th class="c">Resultado</th><th class="r">' + esc(statTitle) + '</th></tr></thead><tbody>' + list.map(function (r) {
+        var isHome = r[2] === 'L';
+        var hName = isHome ? tm.n : r[1], aName = isHome ? r[1] : tm.n;
+        var hImg = isHome ? tmImg(tm) : findCrest(r[1]), aImg = isHome ? findCrest(r[1]) : tmImg(tm);
+        var hG = isHome ? r[3] : r[4], aG = isHome ? r[4] : r[3];
+        var resCls = r[3] > r[4] ? 'w' : (r[3] === r[4] ? 'd' : 'l');
         var myV = r[idxPair[0]], oppV = r[idxPair[1]];
-        var tot = (myV != null && oppV != null) ? (myV + oppV) : null;
-        return '<div class="ms-log-row">' +
-          '<div class="ms-log-l">' +
-            '<span class="ms-log-opp">Rival: ' + (oppV != null ? oppV : '-') + '</span>' +
-            '<span><b>' + esc(r[2]) + '</b> vs ' + esc(r[1]) + ' <small style="color:var(--mut)">(' + r[3] + '–' + r[4] + ' · ' + esc(r[0].slice(5)) + ')</small></span>' +
-          '</div>' +
-          '<div class="ms-log-r">' +
-            '<span class="ms-log-own">' + (myV != null ? myV : '-') + ' ' + unit + '</span>' +
-            (tot != null ? '<span class="ms-log-tot">Tot ' + tot + '</span>' : '') +
-          '</div>' +
-        '</div>';
-      }).join('') + '</div>'
-        : '<p class="sub" style="margin:0;font-size:.8rem">Sin registros partido a partido aún para este filtro. Se cargan desde datos_jugadores.json.</p>';
-      return '<div class="ms-log-box"><div class="ms-log-hd"><span>Últimos partidos de <b>' + esc(tm.n) + '</b> (' + list.length + ') · Izq: Rival / Der: Propios</span>' + fltsHtml + '</div>' + body + '</div>';
+        var hStat = isHome ? myV : oppV, aStat = isHome ? oppV : myV;
+        return '<tr>' +
+          '<td>' + lgCell + '</td>' +
+          '<td><div class="ms-log-res">' +
+            '<div class="ms-log-tm h"><span>' + esc(hName) + '</span>' + hImg + '</div>' +
+            '<span class="ms-log-sc ' + resCls + '">' + hG + ' - ' + aG + '</span>' +
+            '<div class="ms-log-tm a">' + aImg + '<span>' + esc(aName) + '</span></div>' +
+          '</div></td>' +
+          '<td class="ms-log-val">' + (hStat != null ? hStat : '-') + '<span>-</span>' + (aStat != null ? aStat : '-') + '</td>' +
+        '</tr>';
+      }).join('') + '</tbody></table></div>'
+        : '<p class="sub" style="margin:0;font-size:.8rem">Sin registros partido a partido aún para este filtro.</p>';
+      return '<div class="ms-log-box"><div class="ms-log-hd"><span>Últimos ' + list.length + ' partidos de <b>' + esc(tm.n) + '</b></span>' + fltsHtml + '</div>' + body + '</div>';
     };
 
-    var sumStack = function (label, unit, vH, vA, idxPair) {
+    var sumStack = function (label, unit, vH, vA, idxPair, statTitle) {
       var barH = '<div class="ms-sum-bar' + (state.teamSw === 'h' ? ' on' : '') + '" data-tsw="h"><div class="ms-sum-bar-l">' + tmImg(m.H) + '<span>' + esc(m.H.n) + '</span></div><span class="ms-sum-bar-r">' + (vH != null ? Number(vH).toFixed(1) + ' ' + unit : '') + (state.openStatLog === 'h' ? ' ⌄' : ' ›') + '</span></div>';
       var barA = '<div class="ms-sum-bar' + (state.teamSw === 'a' ? ' on' : '') + '" data-tsw="a"><div class="ms-sum-bar-l">' + tmImg(m.A) + '<span>' + esc(m.A.n) + '</span></div><span class="ms-sum-bar-r">' + (vA != null ? Number(vA).toFixed(1) + ' ' + unit : '') + (state.openStatLog === 'a' ? ' ⌄' : ' ›') + '</span></div>';
       return '<p class="ms-sec-ey">' + label + ' · <small style="font-weight:400;opacity:.75">toca un equipo para ver partido a partido</small></p><div class="ms-sum-stack">' +
-        barH + (idxPair && state.openStatLog === 'h' ? renderStatLog(m.H, exH, idxPair, unit.split('/')[0]) : '') +
-        barA + (idxPair && state.openStatLog === 'a' ? renderStatLog(m.A, exA, idxPair, unit.split('/')[0]) : '') +
+        barH + (idxPair && state.openStatLog === 'h' ? renderStatLog(m.H, exH, idxPair, statTitle || sub) : '') +
+        barA + (idxPair && state.openStatLog === 'a' ? renderStatLog(m.A, exA, idxPair, statTitle || sub) : '') +
       '</div>';
     };
 

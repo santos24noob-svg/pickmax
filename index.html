@@ -5,6 +5,8 @@
 <title>PickMax — Estadísticas de fútbol, rachas y radar diario</title>
 <meta name="claude:search" content="Página de presentación de PickMax, plataforma peruana de análisis estadístico de fútbol. Muestra estadísticas por partido y liga, rachas de equipos y jugadores y un radar diario de cruces. Diseño oscuro con verde esmeralda y ámbar. Similar a un sitio de estadísticas deportivas o scouting de datos.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<meta property="og:image" content="logo.jpg">
 <style>
   /* Tarjetas comparativas Tiros al Arco */
 .ta-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
@@ -135,7 +137,8 @@ html.light .ab .btn{background:var(--em);color:#ffffff}
 html.light .btn{color:#ffffff}
 html.light .btn.ghost{color:var(--tx)}
 html.light .pm-menu{box-shadow:0 16px 40px rgba(14,27,21,.14)}
-.pm-menu{position:absolute;top:calc(100% + 8px);left:0;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.55);display:none;z-index:50}
+.pm-menu{position:absolute;top:calc(100% + 8px);left:0;min-width:230px;max-height:calc(100vh - 80px);overflow-y:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.55);display:none;z-index:50}
+.pm-nav-logo{height:32px;width:auto;display:block;border-radius:8px;object-fit:contain;background:#fff;padding:2px 6px}
 .pm-settings.open .pm-menu{display:block}
 .pm-sec-lbl{font-size:.72rem;font-weight:600;color:var(--mut);padding:6px 10px 4px;letter-spacing:.3px}
 .pm-item{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--tx);font:inherit;font-size:.88rem;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
@@ -295,7 +298,7 @@ html:not(.light) .pm-btn-analista{background:var(--card);border-color:var(--em);
       <button type="button" class="pm-item" data-theme="light" role="menuitem"><span class="pm-flag">☀️</span><span data-i18n="theme_light">Modo claro</span></button>
     </div>
   </div>
-  <a class="logo" href="#top">Pick<b>Max</b><i>.</i></a>
+  <a class="logo" href="#top" aria-label="PickMax"><img src="logo.jpg" alt="PickMax." class="pm-nav-logo"></a>
 </div>
 <ul id="pmTopLinks"><li><a href="#fixture" data-i18n="nav_fixture">Fixture</a></li><li><a href="#ligas" data-i18n="nav_leagues">Ligas</a></li><li><a href="#equipos" data-i18n="nav_teams">Equipos</a></li><li><a href="#rachas" data-i18n="nav_streaks">Rachas</a></li><li><a href="#radar" class="nav-radar" data-i18n="nav_radar">Radar</a></li><li><a href="#herramientas" data-i18n="nav_tools">Herramientas</a></li><li><a href="#planes" data-i18n="nav_plans">Planes</a></li></ul>
 <div class="nav-right">
