@@ -187,6 +187,26 @@
     '.pm-badge.hi{background:rgba(48,209,88,.16);color:var(--em)}.pm-badge.md{background:rgba(255,159,10,.16);color:var(--am)}.pm-badge.lo{background:rgba(142,142,147,.16);color:var(--mut)}.pm-badge.lg{background:rgba(10,132,255,.16);color:#0a84ff}',
     '.pm-hl-row{background:rgba(48,209,88,.12)!important}.pm-hl-row td:first-child{border-left:3px solid var(--em)}',
     '.pm-form-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}',
+    '.rp-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}',
+    '.rp-sec-pill{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:6px;background:#f97316;color:#fff}',
+    '.rp-sec-pill.red{background:#ef4444}',
+    '.rp-list{display:grid;gap:12px;margin-bottom:18px}',
+    '.rp-card{background:rgba(16,217,140,.06);border:1px solid rgba(16,217,140,.35);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}',
+    '.rp-card.hot{background:rgba(245,158,11,.06);border-color:rgba(245,158,11,.38)}',
+    '.rp-ico{font-size:1.25rem;line-height:1.2;text-align:center;padding-top:2px}',
+    '.rp-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}',
+    '.rp-tag{font-family:ui-monospace,Consolas,monospace;font-size:.64rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:6px}',
+    '.rp-tag.dato{background:#10b981;color:#04150e}',
+    '.rp-tag.liga{background:#2563eb;color:#fff}',
+    '.rp-tag.racha{background:#ef4444;color:#fff}',
+    '.rp-tag.cond{background:var(--bg2);border:1px solid var(--line);color:var(--tx)}',
+    '.rp-card h4{margin:0 0 4px;font-size:.96rem;color:var(--tx);line-height:1.3}',
+    '.rp-card p{margin:0;font-size:.82rem;color:var(--mut);line-height:1.45}',
+    '.rp-foot{margin-top:10px;padding-top:8px;border-top:1px solid rgba(16,217,140,.22);display:flex;justify-content:flex-end}',
+    '.rp-link{font-family:ui-monospace,Consolas,monospace;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx);background:transparent;border:0;padding:2px 0;cursor:pointer;opacity:.82}',
+    '.rp-link:hover{color:var(--em);opacity:1}',
+    '.rp-ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:.83rem;color:var(--tx)}',
+    '.rp-ul li small{color:var(--mut)}',
     '@media(max-width:760px){.ms-2col,.pm-m-grid{grid-template-columns:1fr}.mp-spot{grid-template-columns:1fr;text-align:center;justify-items:center}.pm-m-hero{padding:16px 14px 28px}.pm-crest-ring{width:56px;height:56px}.pm-crest-ring img{width:38px;height:38px}}'
   ].join('\n');
   document.head.appendChild(css);
@@ -900,21 +920,216 @@
       '</div>' + '<div style="margin-top:14px">' + renderH2H(L, m) + '</div>';
   }
 
+  function rankMetric(L, fn, teamName) {
+    if (!L || !L.stats) return null;
+    var arr = Object.keys(L.stats).map(function (k) { return { k: k, v: fn(L.stats[k]) }; })
+      .filter(function (x) { return x.v != null && isFinite(x.v); })
+      .sort(function (a, b) { return b.v - a.v; });
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i].k === teamName) return { rank: i + 1, total: arr.length, v: arr[i].v };
+    }
+    return null;
+  }
+
+  function streakCount(ms, teamName, pred) {
+    var c = 0;
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i], isH = m.H.n === teamName, gf = isH ? m.h : m.a, ga = isH ? m.a : m.h;
+      if (pred(gf, ga, isH)) c++; else break;
+    }
+    return c;
+  }
+
   function renderRachas(L, m) {
-    var picks = buildMostProbable(L, m).slice(0, 5);
-    var k = L && L.kpi ? L.kpi : {};
-    var fH = calcStats(getFinished(L, m.H.n, 5, null), m.H.n), fA = calcStats(getFinished(L, m.A.n, 5, null), m.A.n);
-    var streakCard = function (tm, f) {
-      return '<div class="box"><h3>' + tmImg(tm) + '<span>' + esc(tm.n) + '</span></h3>' +
-        '<div class="pm-h-form" style="justify-content:flex-start;margin-bottom:10px">' + f.badges.map(function (z) { return '<i class="' + z.toLowerCase() + '">' + z + '</i>'; }).join('') + '</div>' +
-        '<p class="sub" style="margin:0;font-size:.84rem">Últimos ' + f.n + ': <b>' + f.w + 'G ' + f.d + 'E ' + f.l + 'P</b> · ' + (f.gfp != null ? f.gfp.toFixed(1) + ' GF/pdo' : '-') + ' · BTTS ' + (f.btPct != null ? f.btPct + '%' : '-') + '.</p></div>';
+    var S = L && L.stats ? L.stats : {}, sH = S[m.H.n] || {}, sA = S[m.A.n] || {};
+    var eH = findExtra(state.lg, m.H.n), eA = findExtra(state.lg, m.A.n);
+    var cards = [];
+
+    function addCard(ico, tags, title, desc, subTab, hot) {
+      cards.push({ ico: ico, tags: tags, title: title, desc: desc, subTab: subTab, hot: !!hot });
+    }
+
+    /* 1. Cruces destacados en Remates, Tiros al Arco, Córners, Tarjetas y Faltas (Local vs Visita en la liga) */
+    var rShH = rankMetric(L, function (s) { return s.sL != null ? s.sL : s.s; }, m.H.n);
+    var rShA = rankMetric(L, function (s) { return s.sV != null ? s.sV : s.s; }, m.A.n);
+    if (rShH && rShA && rShH.rank <= 6 && rShA.rank <= 6) {
+      addCard('📊', ['DATO', 'LIGA', 'CRUCE'],
+        'Partido de alto volumen — ambos en el top de remates en su condición',
+        m.H.n + ' es top ' + rShH.rank + '° en remates de LOCAL (' + rShH.v.toFixed(1) + ' rem/p en casa) y ' + m.A.n + ' es top ' + rShA.rank + '° de VISITA (' + rShA.v.toFixed(1) + ' rem/p fuera). Alto volumen de remates esperado.',
+        'Remates');
+    }
+
+    var rVolH = rankMetric(L, function (s) { return s.sL != null && s.saL != null ? s.sL + s.saL : null; }, m.H.n);
+    var rVolA = rankMetric(L, function (s) { return s.sV != null && s.saV != null ? s.sV + s.saV : null; }, m.A.n);
+    if (rVolH && rVolH.rank <= 5) {
+      addCard('🔥', ['DATO', 'LIGA', 'LOCAL'],
+        'Partidos de ' + m.H.n + ' en casa son de alto volumen',
+        'Los partidos de ' + m.H.n + ' como local promedian ' + rVolH.v.toFixed(1) + ' remates totales (propios + rival), top ' + rVolH.rank + '° de la liga en volumen de local.',
+        'Remates');
+    } else if (rVolA && rVolA.rank <= 5) {
+      addCard('🔥', ['DATO', 'LIGA', 'VISITA'],
+        'Partidos de ' + m.A.n + ' fuera son de alto volumen',
+        'Los partidos de ' + m.A.n + ' de visita promedian ' + rVolA.v.toFixed(1) + ' remates totales (propios + rival), top ' + rVolA.rank + '° de la liga.',
+        'Remates');
+    }
+
+    var rStH = rankMetric(L, function (s) { return s.stL != null ? s.stL : s.st; }, m.H.n);
+    var rStA = rankMetric(L, function (s) { return s.stV != null ? s.stV : s.st; }, m.A.n);
+    if (rStH && rStH.rank <= 5) {
+      addCard('🎯', ['DATO', 'LIGA', 'LOCAL'],
+        m.H.n + ' destaca en tiros al arco en casa (top ' + rStH.rank + '°)',
+        m.H.n + ' promedia ' + rStH.v.toFixed(1) + ' tiros al arco por partido como local.' + (sA.staV != null ? ' ' + m.A.n + ' concede ' + sA.staV.toFixed(1) + ' al arco de visita.' : ''),
+        'Tiros al arco');
+    } else if (rStA && rStA.rank <= 5) {
+      addCard('🎯', ['DATO', 'LIGA', 'VISITA'],
+        m.A.n + ' genera peligro al arco de visita (top ' + rStA.rank + '°)',
+        m.A.n + ' promedia ' + rStA.v.toFixed(1) + ' tiros al arco por partido fuera de casa.',
+        'Tiros al arco');
+    }
+
+    var rCorH = rankMetric(L, function (s) { return s.cL != null ? s.cL : s.c; }, m.H.n);
+    var rCorA = rankMetric(L, function (s) { return s.cV != null ? s.cV : s.c; }, m.A.n);
+    if (rCorH && rCorA && rCorH.rank <= 6 && rCorA.rank <= 6) {
+      addCard('🚩', ['DATO', 'LIGA', 'CRUCE'],
+        'Cruce muy favorable para córners — ambos en el top de la liga',
+        m.H.n + ' es top ' + rCorH.rank + '° en córners de local (' + rCorH.v.toFixed(1) + '/p) y ' + m.A.n + ' es top ' + rCorA.rank + '° de visita (' + rCorA.v.toFixed(1) + '/p).',
+        'Corners');
+    } else if (rCorH && rCorH.rank <= 5) {
+      addCard('🚩', ['DATO', 'LIGA', 'LOCAL'],
+        m.H.n + ' lidera en córners jugando de local (top ' + rCorH.rank + '°)',
+        'Promedia ' + rCorH.v.toFixed(1) + ' córners a favor en casa frente a ' + (sA.caV != null ? sA.caV.toFixed(1) + ' concedidos por ' + m.A.n + ' de visita.' : 'la media de la liga.'),
+        'Corners');
+    } else if (rCorA && rCorA.rank <= 5) {
+      addCard('🚩', ['DATO', 'LIGA', 'VISITA'],
+        m.A.n + ' saca muchos córners de visita (top ' + rCorA.rank + '°)',
+        m.A.n + ' promedia ' + rCorA.v.toFixed(1) + ' córners propios por salida.',
+        'Corners');
+    }
+
+    var rTarH = rankMetric(L, function (s) { return s.tL != null ? s.tL : s.t; }, m.H.n);
+    var rTarA = rankMetric(L, function (s) { return s.tV != null ? s.tV : s.t; }, m.A.n);
+    if ((rTarH && rTarH.rank <= 5) || (rTarA && rTarA.rank <= 5)) {
+      var whoT = (!rTarA || (rTarH && rTarH.rank <= rTarA.rank)) ? { n: m.H.n, r: rTarH, c: 'LOCAL' } : { n: m.A.n, r: rTarA, c: 'VISITA' };
+      addCard('🟨', ['DATO', 'LIGA', whoT.c],
+        whoT.n + ' está entre los equipos más amonestados (top ' + whoT.r.rank + '°)',
+        whoT.n + ' promedia ' + whoT.r.v.toFixed(1) + ' tarjetas propias por partido en condición de ' + whoT.c.toLowerCase() + '.',
+        'Tarjetas', true);
+    }
+
+    var rFalH = rankMetric(L, function (s) { return s.faL != null ? s.faL : s.fa; }, m.H.n);
+    var rFalA = rankMetric(L, function (s) { return s.faV != null ? s.faV : s.fa; }, m.A.n);
+    if ((rFalH && rFalH.rank <= 5) || (rFalA && rFalA.rank <= 5)) {
+      var whoF = (!rFalA || (rFalH && rFalH.rank <= rFalA.rank)) ? { n: m.H.n, r: rFalH, c: 'LOCAL' } : { n: m.A.n, r: rFalA, c: 'VISITA' };
+      addCard('⚖️', ['DATO', 'LIGA', whoF.c],
+        whoF.n + ' comete muchas faltas (top ' + whoF.r.rank + '° de ' + whoF.c.toLowerCase() + ')',
+        'Promedia ' + whoF.r.v.toFixed(1) + ' faltas cometidas por partido jugando de ' + whoF.c.toLowerCase() + '.',
+        'Faltas', true);
+    }
+
+    /* 2. Pisos históricos y líneas seguras desde datos_jugadores.json */
+    if (eH && eH.rem && eH.rem.p10[1] >= 80) {
+      addCard('📐', ['DATO', 'LIGA', 'LOCAL'],
+        m.H.n + ' sostiene piso alto de remates en casa (' + eH.rem.p10[1] + '%)',
+        'En ' + (eH.pj ? eH.pj[1] : 'sus') + ' partidos de local esta temporada, ' + m.H.n + ' superó 10+ remates el ' + eH.rem.p10[1] + '% de las veces (línea segura 80%: ' + eH.rem.l80[1] + '+ remates).',
+        'Remates');
+    }
+    if (eA && eA.rem && eA.rem.p10[2] >= 80) {
+      addCard('📐', ['DATO', 'LIGA', 'VISITA'],
+        m.A.n + ' mantiene piso alto de remates de visita (' + eA.rem.p10[2] + '%)',
+        'En ' + (eA.pj ? eA.pj[2] : 'sus') + ' salidas esta temporada, ' + m.A.n + ' superó 10+ remates el ' + eA.rem.p10[2] + '% de las veces (línea segura 80%: ' + eA.rem.l80[2] + '+ remates).',
+        'Remates');
+    }
+    if (eH && eH.cor && eH.cor.p8[1] >= 75) {
+      addCard('📐', ['DATO', 'LIGA', 'LOCAL'],
+        'Piso de +7.5 córners totales en casa de ' + m.H.n + ' (' + eH.cor.p8[1] + '%)',
+        'En el ' + eH.cor.p8[1] + '% de sus partidos de local hubo 8 o más córners totales (línea segura 80%: ' + eH.cor.l80[1] + '+ córners).',
+        'Corners');
+    }
+    if (eA && eA.cor && eA.cor.p8[2] >= 75) {
+      addCard('📐', ['DATO', 'LIGA', 'VISITA'],
+        'Piso de +7.5 córners totales en salidas de ' + m.A.n + ' (' + eA.cor.p8[2] + '%)',
+        'En el ' + eA.cor.p8[2] + '% de sus partidos como visitante se superaron los 7.5 córners totales (línea segura 80%: ' + eA.cor.l80[2] + '+ córners).',
+        'Corners');
+    }
+
+    var rO25H = rankMetric(L, function (s) { return s.o25; }, m.H.n);
+    var rO25A = rankMetric(L, function (s) { return s.o25; }, m.A.n);
+    if ((rO25H && rO25H.rank <= 5) || (rO25A && rO25A.rank <= 5)) {
+      var whoO = (!rO25A || (rO25H && rO25H.rank <= rO25A.rank)) ? { n: m.H.n, r: rO25H } : { n: m.A.n, r: rO25A };
+      addCard('⚽', ['DATO', 'LIGA'],
+        whoO.n + ' en el top ' + whoO.r.rank + '° de partidos con +2.5 goles',
+        whoO.n + ' registra ' + whoO.r.v + '% de partidos con Over 2.5 goles en la temporada.',
+        'Goles');
+    }
+
+    /* 3. Rachas activas de ambos equipos */
+    function buildTeamStreaks(teamName, isHome) {
+      var allMs = getFinished(L, teamName, 12, null);
+      var condMs = getFinished(L, teamName, 8, isHome ? 'h' : 'a');
+      var f5 = calcStats(allMs.slice(0, 5), teamName);
+      var list = [];
+      var wS = streakCount(allMs, teamName, function (gf, ga) { return gf > ga; });
+      var uS = streakCount(allMs, teamName, function (gf, ga) { return gf >= ga; });
+      var uCond = streakCount(condMs, teamName, function (gf, ga) { return gf >= ga; });
+      var gS = streakCount(allMs, teamName, function (gf) { return gf > 0; });
+      var o25S = streakCount(allMs, teamName, function (gf, ga) { return gf + ga >= 3; });
+      var o15S = streakCount(allMs, teamName, function (gf, ga) { return gf + ga >= 2; });
+      var btS = streakCount(allMs, teamName, function (gf, ga) { return gf > 0 && ga > 0; });
+      var csS = streakCount(allMs, teamName, function (gf, ga) { return ga === 0; });
+      if (wS >= 2) list.push('🔥 <b>' + wS + ' victorias seguidas</b> en la liga');
+      else if (uS >= 3) list.push('🛡️ <b>' + uS + ' partidos seguidos sin perder</b>');
+      if (uCond >= 3) list.push((isHome ? '🏠 ' : '✈️ ') + '<b>' + uCond + ' seguidos sin perder</b> ' + (isHome ? 'como local' : 'como visitante'));
+      if (gS >= 3) list.push('⚽ Marcando gol en <b>' + gS + ' partidos consecutivos</b>');
+      if (o25S >= 3) list.push('📈 <b>' + o25S + ' partidos seguidos</b> con Over 2.5 goles');
+      else if (o15S >= 4) list.push('📊 <b>' + o15S + ' partidos seguidos</b> con +1.5 goles');
+      if (btS >= 3) list.push('🔄 Ambos marcan en <b>' + btS + ' partidos seguidos</b>');
+      if (csS >= 2) list.push('🧤 Portería a cero en <b>' + csS + ' partidos seguidos</b>');
+      if (!list.length && f5.n) {
+        list.push('📊 Últimos ' + f5.n + ': <b>' + f5.w + 'G ' + f5.d + 'E ' + f5.l + 'P</b> (' + f5.gfp.toFixed(1) + ' GF/p · ' + f5.gap.toFixed(1) + ' GC/p)');
+      }
+      return { f5: f5, list: list };
+    }
+
+    var stH = buildTeamStreaks(m.H.n, true), stA = buildTeamStreaks(m.A.n, false);
+    if (stH.list.length && stH.list[0].indexOf('🔥') === 0) {
+      addCard('🔥', ['RACHA', 'LOCAL'], m.H.n + ' llega en racha ganadora', stH.list[0].replace(/<[^>]+>/g, '') + '.', 'Goles');
+    }
+    if (stA.list.length && stA.list[0].indexOf('🔥') === 0) {
+      addCard('🔥', ['RACHA', 'VISITA'], m.A.n + ' llega en racha ganadora', stA.list[0].replace(/<[^>]+>/g, '') + '.', 'Goles');
+    }
+
+    var ligaHtml = cards.length ? cards.map(function (c) {
+      var tagsHtml = c.tags.map(function (t) {
+        var cls = t === 'DATO' ? 'dato' : t === 'LIGA' ? 'liga' : t === 'RACHA' ? 'racha' : 'cond';
+        return '<span class="rp-tag ' + cls + '">' + t + '</span>';
+      }).join('');
+      return '<div class="rp-card' + (c.hot ? ' hot' : '') + '">' +
+        '<div class="rp-ico">' + c.ico + '</div>' +
+        '<div>' +
+          '<div class="rp-tags">' + tagsHtml + '</div>' +
+          '<h4>' + esc(c.title) + '</h4>' +
+          '<p>' + esc(c.desc) + '</p>' +
+          '<div class="rp-foot"><button type="button" class="rp-link" data-pmjump="' + esc(c.subTab || 'General') + '">VER GRÁFICO DE LA LIGA →</button></div>' +
+        '</div>' +
+      '</div>';
+    }).join('') : '<div class="box"><p class="sub" style="margin:0">No hay suficientes datos estadísticos acumulados aún para destacar extremos de liga en este cruce.</p></div>';
+
+    var streakCard = function (tm, st, condTxt) {
+      return '<div class="box"><h3>' + tmImg(tm) + '<span>' + esc(tm.n) + ' · ' + condTxt + '</span></h3>' +
+        '<div class="pm-h-form" style="justify-content:flex-start;margin-bottom:8px">' + st.f5.badges.map(function (z) { return '<i class="' + z.toLowerCase() + '">' + z + '</i>'; }).join('') + '</div>' +
+        '<ul class="rp-ul">' + st.list.map(function (li) { return '<li>' + li + '</li>'; }).join('') + '</ul></div>';
     };
-    return '<div class="box"><h3>Cruces Clave · Patrones del Partido <span class="pill">Análisis Automático</span></h3>' +
+
+    var picks = buildMostProbable(L, m).slice(0, 5);
+
+    return '<div class="rp-sec-hd"><span class="rp-sec-pill">ANÁLISIS DE LIGA</span><span class="mono">EN QUÉ DESTACA CADA EQUIPO</span></div>' +
+      '<div class="rp-list">' + ligaHtml + '</div>' +
+      '<div class="rp-sec-hd"><span class="rp-sec-pill red">RACHAS ACTIVAS</span><span class="mono">ÚLTIMOS PARTIDOS DE AMBOS</span></div>' +
+      '<div class="pm-m-grid" style="margin-top:0;margin-bottom:16px">' + streakCard(m.H, stH, 'Local') + streakCard(m.A, stA, 'Visita') + '</div>' +
+      '<div class="box"><h3>Cruces Clave · Patrones del Partido <span class="pill">Análisis Automático</span></h3>' +
       '<div class="pm-prob-list">' + picks.map(function (p) {
         return '<div class="pm-prob"><div><h4>' + esc(p.title) + '</h4><p>' + esc(p.why) + '</p></div><span class="pm-badge ' + (p.pct >= 75 ? 'hi' : 'md') + '">' + p.pct + '%</span></div>';
-      }).join('') + '</div></div>' +
-      (k.c || k.t ? '<div class="box" style="margin-top:14px"><h3>Dato de Liga <span class="pill">DATO LIGA</span></h3><p class="sub" style="margin:0">Promedio de la competición: <b>' + (k.c ? k.c.toFixed(1) : '-') + ' córners/pdo</b> y <b>' + (k.t ? k.t.toFixed(1) : '-') + ' tarjetas/pdo</b>.</p></div>' : '') +
-      '<div class="pm-m-grid">' + streakCard(m.H, fH) + streakCard(m.A, fA) + '</div>';
+      }).join('') + '</div></div>';
   }
 
   function renderAlineaciones(L, m) {
@@ -1115,6 +1330,8 @@
     if (tb) { state.tab = tb.dataset.pmtab; render(); return; }
     var sb = e.target.closest('[data-pmsub]');
     if (sb) { state.sub = sb.dataset.pmsub; render(); return; }
+    var jp = e.target.closest('[data-pmjump]');
+    if (jp) { state.tab = 'Estadísticas'; state.sub = jp.dataset.pmjump; bg.scrollTop = 0; render(); return; }
     var per = e.target.closest('[data-pmper]');
     if (per) {
       var side = per.dataset.pmside;
