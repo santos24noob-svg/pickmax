@@ -2,7 +2,7 @@
 (function(){
 var $=function(i){return document.getElementById(i)};
 var TZ='America/Lima';
-var CODES={'Premier League':'PL',LaLiga:'PD','Serie A':'SA','Ligue 1':'FL1',Bundesliga:'BL1','Primeira Liga':'PPL','1A Pro League':'BJL','A-League':'AUL','Champions League':'CL','Europa League':'EL','Conference League':'ECL'};
+var CODES={'Premier League':'PL',LaLiga:'PD','Serie A':'SA','Ligue 1':'FL1',Bundesliga:'BL1','Primeira Liga':'PPL','1A Pro League':'BJL','A-League':'AUL','Scottish Premiership':'SCO','Champions League':'CL','Europa League':'EL','Conference League':'ECL'};
 var NAMES={g:'GRAL',l:'LOCAL',v:'VISITA'};
 var MODE={}, JUG_SUB='goals';
 

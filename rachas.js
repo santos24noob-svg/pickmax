@@ -2,7 +2,7 @@
 (function () {
   var LIGAS = {
     PL: 'Premier League', PD: 'LaLiga', SA: 'Serie A', BL1: 'Bundesliga', FL1: 'Ligue 1',
-    PPL: 'Primeira Liga', BJL: '1A Pro League', AUL: 'A-League',
+    PPL: 'Primeira Liga', BJL: '1A Pro League', AUL: 'A-League', SCO: 'Scottish Premiership',
     CL: 'Champions League', EL: 'Europa League', ECL: 'Conference League'
   };
 

@@ -14,7 +14,7 @@ if (!TOKEN) { console.error('Falta la variable FD_TOKEN (tu token de football-da
 const LIGAS = { PL: 'E0', PD: 'SP1', SA: 'I1', FL1: 'F1', BL1: 'D1', PPL: 'P1' };
 const ESPN_LIGAS_RESPALDO = { PL: 'eng.1', PD: 'esp.1', SA: 'ita.1', FL1: 'fra.1', BL1: 'ger.1', PPL: 'por.1' };
 // Ligas adicionales vía ESPN + CSV de football-data.co.uk (si existe)
-const ESPN_LIGAS = { BJL: { slug: 'bel.1', csv: 'B1' }, AUL: { slug: 'aus.1', csv: null } };
+const ESPN_LIGAS = { BJL: { slug: 'bel.1', csv: 'B1' }, AUL: { slug: 'aus.1', csv: null }, SCO: { slug: 'sco.1', csv: 'SC0' } };
 
 const hoy = new Date();
 const YR = hoy.getUTCMonth() >= 6 ? hoy.getUTCFullYear() : hoy.getUTCFullYear() - 1; // la temporada empieza en agosto
@@ -62,7 +62,8 @@ const ALIAS = {
   'fc koln': 'fc cologne', 'bayern munich': 'bayern', 'aek athens': 'pae aek',
   'psv eindhoven': 'psv', 'slavia prague': 'slavia praha',
   'la coruna': 'deportivo', 'sp lisbon': 'sporting', 'sp braga': 'braga', 'guimaraes': 'vitoria',
-  'st truiden': 'sint truiden', 'st gilloise': 'union st gilloise', 'standard': 'standard liege', 'oh leuven': 'leuven'
+  'st truiden': 'sint truiden', 'st gilloise': 'union st gilloise', 'standard': 'standard liege', 'oh leuven': 'leuven',
+  'dundee united': 'dundee utd'
 };
 
 function emparejar(nombreCsv, equipos) {

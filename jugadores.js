@@ -12,6 +12,7 @@ const SLUGS = {
   PPL: 'por.1',
   BJL: 'bel.1',
   AUL: 'aus.1',
+  SCO: 'sco.1',
   CL: 'uefa.champions',
   EL: 'uefa.europa',
   ECL: 'uefa.europa.conf'
