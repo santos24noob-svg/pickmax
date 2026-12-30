@@ -257,6 +257,53 @@
     var map = window.PMJ && window.PMJ.ligas && window.PMJ.ligas[code] && window.PMJ.ligas[code].equipos;
     return map ? (map[name] || null) : null;
   }
+  function normName(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[øØ]/g, 'o')
+      .toLowerCase().replace(/[.'’`]/g, '').replace(/[-&/]/g, ' ')
+      .replace(/\b(fc|cf|sc|ac|as|rc|cd|ud|sd|rcd|ca|ssc|us|sv|afc|sk|fk|club|de|la|le)\b/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  var CREST_ALIAS = {
+    'man city': 'manchester city', 'man united': 'manchester united', 'man utd': 'manchester united',
+    'nottm forest': 'nottingham forest', 'wolves': 'wolverhampton', 'spurs': 'tottenham',
+    'ath madrid': 'atletico', 'ath bilbao': 'athletic', 'paris sg': 'paris saint germain',
+    'psg': 'paris saint germain', 'inter': 'internazionale', 'st gilloise': 'union st gilloise',
+    'st truiden': 'sint truiden', 'la coruna': 'deportivo', 'fc koln': 'cologne'
+  };
+  function sameTeamName(a, b) {
+    var x = normName(a), y = normName(b);
+    if (!x || !y) return false;
+    x = CREST_ALIAS[x] || x; y = CREST_ALIAS[y] || y;
+    if (x === y || (x.length >= 4 && y.indexOf(x) !== -1) || (y.length >= 4 && x.indexOf(y) !== -1)) return true;
+    var wx = x.split(' ').filter(function (w) { return w.length >= 4; });
+    var wy = y.split(' ').filter(function (w) { return w.length >= 4; });
+    return wx.length > 0 && wx.some(function (w) { return wy.indexOf(w) !== -1; });
+  }
+  function lookupCrest(L, name) {
+    if (!name) return '';
+    var pools = [];
+    if (L) pools.push(L);
+    if (window.PMD && window.PMD.L) {
+      Object.keys(window.PMD.L).forEach(function (k) { if (window.PMD.L[k] !== L) pools.push(window.PMD.L[k]); });
+    }
+    for (var p = 0; p < pools.length; p++) {
+      var lg = pools[p];
+      if (lg.table) {
+        for (var i = 0; i < lg.table.length; i++) {
+          var t = lg.table[i].t;
+          if (t && t.c && (sameTeamName(t.n, name) || sameTeamName(t.shortName, name))) return t.c;
+        }
+      }
+      if (lg.ms) {
+        for (var j = 0; j < lg.ms.length; j++) {
+          var x = lg.ms[j];
+          if (x.H && x.H.c && sameTeamName(x.H.n, name)) return x.H.c;
+          if (x.A && x.A.c && sameTeamName(x.A.n, name)) return x.A.c;
+        }
+      }
+    }
+    return '';
+  }
 
   /* Modelo Poisson para probabilidades estadísticas reales */
   function poisP(lam, k) {
@@ -406,23 +453,64 @@
     '</div>';
   }
 
+  function collectH2H(L, m) {
+    var list = [], seen = {};
+    var add = function (d, hN, aN, hG, aG, hC, aC, hT, aT, src) {
+      var key = String(d).slice(0, 10) + '|' + normName(hN) + '|' + normName(aN);
+      if (seen[key]) return;
+      seen[key] = 1;
+      list.push({ d: d, H: hN, A: aN, h: hG, a: aG, hc: hC, ac: aC, ht: hT, at: aT, src: src || '' });
+    };
+    if (window.PMD && window.PMD.L) {
+      Object.keys(window.PMD.L).forEach(function (code) {
+        var lg = window.PMD.L[code];
+        (lg && lg.ms ? lg.ms : []).forEach(function (x) {
+          if (x.s !== 'FINISHED' || x.h == null || x.a == null) return;
+          var fwd = sameTeamName(x.H.n, m.H.n) && sameTeamName(x.A.n, m.A.n);
+          var rev = sameTeamName(x.H.n, m.A.n) && sameTeamName(x.A.n, m.H.n);
+          if (fwd || rev) add(x.d, x.H.n, x.A.n, x.h, x.a, null, null, null, null, LEAGUES[code] ? LEAGUES[code].n : code);
+        });
+      });
+    }
+    (L && L.h2h ? L.h2h : []).forEach(function (r) {
+      var fwd = sameTeamName(r[1], m.H.n) && sameTeamName(r[2], m.A.n);
+      var rev = sameTeamName(r[1], m.A.n) && sameTeamName(r[2], m.H.n);
+      if (!fwd && !rev) return;
+      var iso = r[0] && r[0].indexOf('/') !== -1 ? r[0].split('/').reverse().join('-') : (r[0] || '');
+      add(iso, r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], 'Temp. ant.');
+    });
+    return list.sort(function (a, b) { return new Date(b.d) - new Date(a.d); });
+  }
+
   function renderH2H(L, m) {
-    var h2h = (L && L.ms ? L.ms : []).filter(function (x) {
-      return x.s === 'FINISHED' && x.h != null && ((x.H.n === m.H.n && x.A.n === m.A.n) || (x.H.n === m.A.n && x.A.n === m.H.n));
-    }).sort(function (a, b) { return new Date(b.d) - new Date(a.d); });
+    var h2h = collectH2H(L, m);
     if (!h2h.length) {
-      return '<div class="ms-card"><div class="ms-chd"><div class="ms-chd-l"><span>Head to Head Statistics</span></div><span class="ms-pj-pill">TEMPORADA ACTUAL</span></div><div style="padding:14px 16px;font-size:.84rem;color:var(--mut)">Primer enfrentamiento entre ' + esc(m.H.n) + ' y ' + esc(m.A.n) + ' en esta temporada.</div></div>';
+      return '<div class="ms-card"><div class="ms-chd"><div class="ms-chd-l"><span>Head to Head Statistics (H2H)</span></div><span class="ms-pj-pill">SIN CRUCES PREVIOS</span></div><div style="padding:14px 16px;font-size:.84rem;color:var(--mut)">No hay enfrentamientos previos registrados entre ' + esc(m.H.n) + ' y ' + esc(m.A.n) + ' en las últimas 3 temporadas.</div></div>';
     }
     var hw = 0, dw = 0, aw = 0, o15 = 0, o25 = 0, bt = 0, gs = 0;
+    var cSum = 0, cCnt = 0, tSum = 0, tCnt = 0;
     h2h.forEach(function (x) {
-      var gH = x.H.n === m.H.n ? x.h : x.a, gA = x.H.n === m.H.n ? x.a : x.h;
+      var isFwd = sameTeamName(x.H, m.H.n);
+      var gH = isFwd ? x.h : x.a, gA = isFwd ? x.a : x.h;
       gs += x.h + x.a;
       if (gH > gA) hw++; else if (gH === gA) dw++; else aw++;
       if (x.h + x.a > 1) o15++; if (x.h + x.a > 2) o25++; if (x.h > 0 && x.a > 0) bt++;
+      if (x.hc != null && x.ac != null) { cSum += x.hc + x.ac; cCnt++; }
+      if (x.ht != null && x.at != null) { tSum += x.ht + x.at; tCnt++; }
     });
     var n = h2h.length;
-    return '<div class="ms-card"><div class="ms-chd"><div class="ms-chd-l"><span>Head to Head Statistics</span></div><span class="ms-pj-pill">' + n + ' PARTIDOS</span></div>' +
+    var notes = [];
+    if (hw > aw) notes.push(m.H.n + ' domina el historial (' + hw + 'G ' + dw + 'E ' + aw + 'P)');
+    else if (aw > hw) notes.push(m.A.n + ' domina el historial (' + aw + 'G ' + dw + 'E ' + hw + 'P)');
+    else notes.push('Historial muy parejo (' + hw + 'G ' + dw + 'E ' + aw + 'P)');
+    if (Math.round(o25 / n * 100) >= 60) notes.push('tendencia a +2.5 goles (' + Math.round(o25 / n * 100) + '%)');
+    if (Math.round(bt / n * 100) >= 60) notes.push('suelen anotar ambos (' + Math.round(bt / n * 100) + '%)');
+    if (cCnt && (cSum / cCnt) >= 9.5) notes.push('promedio alto de córners (' + (cSum / cCnt).toFixed(1) + '/p)');
+    if (tCnt && (tSum / tCnt) >= 4.0) notes.push('duelos con fricción (' + (tSum / tCnt).toFixed(1) + ' tarj/p)');
+
+    return '<div class="ms-card"><div class="ms-chd"><div class="ms-chd-l"><span>Head to Head Statistics (H2H)</span></div><span class="ms-pj-pill">' + n + ' PARTIDOS (3 TEMP.)</span></div>' +
       '<div style="padding:14px 16px">' +
+        '<p class="sub" style="margin:0 0 10px;font-size:.82rem"><b>Análisis H2H:</b> ' + esc(notes.join(' · ')) + '.</p>' +
         '<div class="h2h-kpis">' +
           '<div><b>' + hw + ' (' + Math.round(hw / n * 100) + '%)</b><small>Victorias ' + esc(m.H.n) + '</small></div>' +
           '<div><b>' + dw + ' (' + Math.round(dw / n * 100) + '%)</b><small>Empates</small></div>' +
@@ -430,8 +518,17 @@
           '<div><b>' + Math.round(o15 / n * 100) + '%</b><small>Over 1.5</small></div>' +
           '<div><b>' + Math.round(o25 / n * 100) + '%</b><small>Over 2.5</small></div>' +
           '<div><b>' + Math.round(bt / n * 100) + '%</b><small>BTTS · ' + (gs / n).toFixed(2) + ' g/p</small></div>' +
+          (cCnt ? '<div><b>' + (cSum / cCnt).toFixed(1) + '</b><small>Córners / pdo H2H</small></div>' : '') +
+          (tCnt ? '<div><b>' + (tSum / tCnt).toFixed(1) + '</b><small>Tarjetas / pdo H2H</small></div>' : '') +
         '</div>' +
-        h2h.map(function (x) { return '<div class="mt"><span>' + esc(x.H.n) + '</span><b>' + x.h + ' – ' + x.a + '</b><span>' + esc(x.A.n) + '</span></div>'; }).join('') +
+        h2h.map(function (x) {
+          var cH = lookupCrest(L, x.H), cA = lookupCrest(L, x.A);
+          var extra = (x.hc != null ? ' · ' + (x.hc + x.ac) + ' córn' : '') + (x.ht != null ? ' · ' + (x.ht + x.at) + ' tarj' : '');
+          return '<div class="mt" style="flex-wrap:wrap"><small class="mono" style="width:100%;margin-bottom:4px">' + esc(String(x.d).slice(0, 10)) + (x.src ? ' · ' + esc(x.src) : '') + esc(extra) + '</small>' +
+            '<span>' + (cH ? '<img class="cr" src="' + esc(cH) + '" alt="" onerror="this.remove()">' : '') + esc(x.H) + '</span>' +
+            '<b>' + x.h + ' – ' + x.a + '</b>' +
+            '<span>' + (cA ? '<img class="cr" src="' + esc(cA) + '" alt="" onerror="this.remove()">' : '') + esc(x.A) + '</span></div>';
+        }).join('') +
       '</div></div>';
   }
 
@@ -528,13 +625,8 @@
     }
 
     var findCrest = function (name) {
-      if (!L || !L.table) return '';
-      var low = String(name || '').toLowerCase();
-      var row = L.table.filter(function (x) {
-        var sn = (x.t.shortName || '').toLowerCase(), n = (x.t.name || '').toLowerCase();
-        return sn === low || n === low || (low.length >= 4 && (n.indexOf(low) !== -1 || low.indexOf(sn) !== -1));
-      })[0];
-      return row && row.t && row.t.c ? '<img src="' + esc(row.t.c) + '" alt="" onerror="this.remove()">' : '';
+      var url = lookupCrest(L, name);
+      return url ? '<img src="' + esc(url) + '" alt="" onerror="this.remove()">' : '';
     };
 
     var renderStatLog = function (tm, ex, idxPair, statTitle) {
@@ -658,8 +750,14 @@
             return '<tr><td>Over ' + th.toFixed(1) + ' tarjetas</td><td' + cellCls(p, 65, 25) + '>' + p + '%</td><td>' + (sH.tL || sH.t).toFixed(1) + '</td><td>' + (sA.tV || sA.t).toFixed(1) + '</td></tr>';
           }).join('') +
         '</tbody></table></div>' : '';
+      var refCard = (L && L.refs && L.refs.length) ? '<div class="ms-card" style="margin-top:14px"><div class="ms-chd"><div class="ms-chd-l"><span>ÁRBITROS DE LA LIGA · % AMARILLAS</span></div><span class="ms-pj-pill">' + L.refs.length + ' ÁRBITROS</span></div>' +
+        '<table class="ms-tbl"><thead><tr><th>ÁRBITRO</th><th>PJ</th><th>AMAR./PDO</th><th>+2.5 AMAR.</th><th>+3.5 AMAR.</th></tr></thead><tbody>' +
+          L.refs.slice(0, 8).map(function (rf) {
+            return '<tr><td>' + esc(rf.n) + '</td><td>' + rf.pj + '</td><td class="ms-cell-hi">' + rf.y.toFixed(1) + '</td><td' + cellCls(rf.p3, 70, 35) + '>' + rf.p3 + '%</td><td>' + rf.p4 + '%</td></tr>';
+          }).join('') +
+        '</tbody></table></div>' : '';
       return sumStack('TARJETAS POR PARTIDO', 'tarj/pdo', sH.t, sA.t, [13, 14]) +
-        renderPoissonMatrix('TARJETAS PROPIAS', 'tarj', m, curS.t, curS.tL, curS.tV, [0.5, 1.5, 2.5, 3.5], tEx) + redCard + totCard;
+        renderPoissonMatrix('TARJETAS PROPIAS', 'tarj', m, curS.t, curS.tL, curS.tV, [0.5, 1.5, 2.5, 3.5], tEx) + redCard + totCard + refCard;
     }
 
     if (sub === 'Offsides') {
@@ -799,62 +897,88 @@
       });
     }
 
-    /* 6. Remates Totales */
+    var lgMean = function (key) {
+      var arr = Object.keys(S).map(function (k) { return S[k][key]; }).filter(function (v) { return v != null && isFinite(v); });
+      return arr.length ? arr.reduce(function (a, b) { return a + b; }, 0) / arr.length : null;
+    };
+    var isBigH = !!(rH && rH.p <= 6), isBigA = !!(rA && rA.p <= 6);
+    var adjPair = function (vH, vA, cH, cA, lgDef, penBig) {
+      var fH = lgDef && cA != null ? Math.max(0.75, Math.min(1.28, cA / lgDef)) : 1;
+      var fA = lgDef && cH != null ? Math.max(0.75, Math.min(1.28, cH / lgDef)) : 1;
+      if (isBigA && !isBigH) fH *= (penBig || 0.90);
+      if (isBigH && !isBigA) fA *= (penBig || 0.90);
+      return { h: vH * fH, a: vA * fA, note: (isBigA && !isBigH) ? (m.H.n + ' baja por enfrentar a un grande (' + m.A.n + ' Top ' + rA.p + ')') : ((isBigH && !isBigA) ? (m.A.n + ' baja por enfrentar a un grande (' + m.H.n + ' Top ' + rH.p + ')') : '') };
+    };
+
+    /* 6. Remates Totales (ajustado por rival / equipo grande) */
     if (sH.s != null && sA.s != null) {
       var rHL = sH.sL != null ? sH.sL : sH.s, rAV = sA.sV != null ? sA.sV : sA.s;
       var raHL = sH.saL != null ? sH.saL : sH.sa, raAV = sA.saV != null ? sA.saV : sA.sa;
-      var expS = ((rHL + (raAV || rHL)) + (rAV + (raHL || rAV))) / 2;
+      var adjS = adjPair(rHL, rAV, raHL, raAV, lgMean('sa'), 0.88);
+      var expS = adjS.h + adjS.a;
       var lineS = Math.max(15.5, Math.floor(expS - 3.5) + 0.5);
       var pS = poisGe(expS, Math.ceil(lineS)) * 100;
       var safeH = exH && exH.rem ? exH.rem.l80[1] : null;
       picks.push({
         cat: 'rem', tag: 'REMATES TOTALES', title: 'Más de ' + lineS.toFixed(1) + ' remates totales en el partido', pct: clampPct(pS),
-        why: 'Proyección combinada de ' + expS.toFixed(1) + ' remates entre ambos clubes: ' + m.H.n + ' dispara ' + rHL.toFixed(1) + ' veces/pdo de local' + (safeH != null ? ' (línea segura 80%: ' + safeH + '+)' : '') + ' y ' + m.A.n + ' remata ' + rAV.toFixed(1) + ' de visita.',
-        proofs: ['Proyección: ' + expS.toFixed(1) + ' rem', m.H.n + ' Local: ' + rHL.toFixed(1), m.A.n + ' Visita: ' + rAV.toFixed(1)]
+        why: 'Proyección ajustada por rival de ' + expS.toFixed(1) + ' remates (' + adjS.h.toFixed(1) + ' ' + m.H.n + ' + ' + adjS.a.toFixed(1) + ' ' + m.A.n + ').' + (adjS.note ? ' ' + adjS.note + '.' : '') + (safeH != null ? ' Piso 80% local: ' + safeH + '+.' : ''),
+        proofs: ['Proy. ajustada: ' + expS.toFixed(1) + ' rem', m.H.n + ' est.: ' + adjS.h.toFixed(1) + ' (prom ' + rHL.toFixed(1) + ')', m.A.n + ' est.: ' + adjS.a.toFixed(1) + ' (prom ' + rAV.toFixed(1) + ')']
       });
     }
 
-    /* 7. Tiros al Arco */
+    /* 7. Tiros al Arco (ajustado por rival) */
     if (sH.st != null && sA.st != null) {
       var stHLv = sH.stL != null ? sH.stL : sH.st, stAVv = sA.stV != null ? sA.stV : sA.st;
       var staHLv = sH.staL != null ? sH.staL : sH.sta, staAVv = sA.staV != null ? sA.staV : sA.sta;
-      var expSt = ((stHLv + (staAVv || stHLv)) + (stAVv + (staHLv || stAVv))) / 2;
+      var adjSt = adjPair(stHLv, stAVv, staHLv, staAVv, lgMean('sta'), 0.88);
+      var expSt = adjSt.h + adjSt.a;
       var lineSt = Math.max(4.5, Math.floor(expSt - 1.8) + 0.5);
       var pSt = poisGe(expSt, Math.ceil(lineSt)) * 100;
       picks.push({
         cat: 'rem', tag: 'TIROS AL ARCO', title: 'Más de ' + lineSt.toFixed(1) + ' tiros al arco totales', pct: clampPct(pSt),
-        why: 'Se esperan ~' + expSt.toFixed(1) + ' disparos a puerta combinados (' + m.H.n + ' promedia ' + stHLv.toFixed(1) + ' al arco en casa y ' + m.A.n + ' ' + stAVv.toFixed(1) + ' de visita). La línea +' + lineSt.toFixed(1) + ' queda cómodamente cubierta.',
-        proofs: ['Proyección: ' + expSt.toFixed(1) + ' al arco', m.H.n + ' Local: ' + stHLv.toFixed(1), m.A.n + ' Visita: ' + stAVv.toFixed(1)]
+        why: 'Se proyectan ' + expSt.toFixed(1) + ' disparos al arco ajustados a la defensa rival (' + adjSt.h.toFixed(1) + ' + ' + adjSt.a.toFixed(1) + ').' + (adjSt.note ? ' ' + adjSt.note + '.' : ''),
+        proofs: ['Proy. ajustada: ' + expSt.toFixed(1) + ' al arco', m.H.n + ' est.: ' + adjSt.h.toFixed(1), m.A.n + ' est.: ' + adjSt.a.toFixed(1)]
       });
     }
 
-    /* 8. Córners */
+    /* 8. Córners (ajustado por rival) */
     if (sH.c != null && sA.c != null) {
       var cHL = sH.cL != null ? sH.cL : sH.c, cAV = sA.cV != null ? sA.cV : sA.c;
       var caHL = sH.caL != null ? sH.caL : sH.ca, caAV = sA.caV != null ? sA.caV : sA.ca;
-      var expC = ((cHL + (caAV || cHL)) + (cAV + (caHL || cAV))) / 2;
+      var adjC = adjPair(cHL, cAV, caHL, caAV, lgMean('ca'), 0.90);
+      var expC = adjC.h + adjC.a;
       var lineC = expC >= 10.6 ? 8.5 : (expC >= 9.0 ? 7.5 : 6.5);
       var pC = poisGe(expC, Math.ceil(lineC)) * 100;
       var histP8 = (exH && exA && exH.cor && exA.cor && exH.cor.p8[1] != null && exA.cor.p8[2] != null) ? (exH.cor.p8[1] + exA.cor.p8[2]) / 2 : null;
       var blendC = (lineC === 7.5 && histP8 != null) ? (pC * 0.5 + histP8 * 0.5) : pC;
       picks.push({
         cat: 'rem', tag: 'CÓRNERS', title: 'Más de ' + lineC.toFixed(1) + ' córners totales', pct: clampPct(blendC),
-        why: 'Cruzando córners a favor y concedidos según localía se proyectan ' + expC.toFixed(1) + ' córners totales (' + m.H.n + ' genera ' + cHL.toFixed(1) + ' en casa y ' + m.A.n + ' ' + cAV.toFixed(1) + ' fuera).' + (histP8 != null ? ' Ambos superan +8 córners en el ' + Math.round(histP8) + '% promedio.' : ''),
-        proofs: ['Proyección: ' + expC.toFixed(1) + ' córn.', m.H.n + ' Local: ' + cHL.toFixed(1) + ' fav', m.A.n + ' Visita: ' + cAV.toFixed(1) + ' fav']
+        why: 'Proyección ajustada por rival de ' + expC.toFixed(1) + ' córners totales (' + adjC.h.toFixed(1) + ' ' + m.H.n + ' + ' + adjC.a.toFixed(1) + ' ' + m.A.n + ').' + (adjC.note ? ' ' + adjC.note + '.' : '') + (histP8 != null ? ' Ambos superan +8 córners en el ' + Math.round(histP8) + '% promedio.' : ''),
+        proofs: ['Proy. ajustada: ' + expC.toFixed(1) + ' córn.', m.H.n + ' est.: ' + adjC.h.toFixed(1), m.A.n + ' est.: ' + adjC.a.toFixed(1)]
       });
     }
 
-    /* 9. Tarjetas */
+    /* 9. Tarjetas + % Amarillas y Árbitros de la Liga */
     if (sH.t != null && sA.t != null) {
       var tHL = sH.tL != null ? sH.tL : sH.t, tAV = sA.tV != null ? sA.tV : sA.t;
       var trHL = sH.trL != null ? sH.trL : sH.tr, trAV = sA.trV != null ? sA.trV : sA.tr;
       var expT = ((tHL + (trAV || tHL)) + (tAV + (trHL || tAV))) / 2;
+      var refNote = '', refAvgY = null, refP3 = null;
+      if (L && L.refs && L.refs.length) {
+        refAvgY = L.refs.reduce(function (a, x) { return a + x.y; }, 0) / L.refs.length;
+        refP3 = Math.round(L.refs.reduce(function (a, x) { return a + x.p3; }, 0) / L.refs.length);
+        var topRef = L.refs[0];
+        refNote = ' Árbitros de la liga promedian ' + refAvgY.toFixed(1) + ' amarillas/pdo (' + refP3 + '% con +2.5 amarillas; máx: ' + topRef.n + ' con ' + topRef.y.toFixed(1) + ' y ' + topRef.p3 + '% +2.5).';
+        expT = expT * 0.75 + refAvgY * 0.25;
+      }
       var lineT = expT >= 4.7 ? 3.5 : (expT >= 3.5 ? 2.5 : 1.5);
       var pT = poisGe(expT, Math.ceil(lineT)) * 100;
+      var amaPct25 = Math.round(poisGe(expT, 3) * 100), amaPct35 = Math.round(poisGe(expT, 4) * 100);
+      var p2H = exH && exH.ama ? exH.ama.p2[1] : null, p2A = exA && exA.ama ? exA.ama.p2[2] : null;
       picks.push({
-        cat: 'tar', tag: 'TARJETAS', title: 'Más de ' + lineT.toFixed(1) + ' tarjetas en el partido', pct: clampPct(pT),
-        why: 'El cruce proyecta ' + expT.toFixed(1) + ' tarjetas combinadas: ' + m.H.n + ' recibe ' + tHL.toFixed(1) + ' propias en casa y ' + m.A.n + ' ' + tAV.toFixed(1) + ' de visita (provocando ' + (trHL || 0).toFixed(1) + ' y ' + (trAV || 0).toFixed(1) + ' al rival).',
-        proofs: ['Proyección: ' + expT.toFixed(1) + ' tarj.', m.H.n + ' Local: ' + tHL.toFixed(1), m.A.n + ' Visita: ' + tAV.toFixed(1)]
+        cat: 'tar', tag: 'TARJETAS · AMARILLAS', title: 'Más de ' + lineT.toFixed(1) + ' tarjetas (' + amaPct25 + '% +2.5 amar.)', pct: clampPct(pT),
+        why: 'Proyección de ' + expT.toFixed(1) + ' tarjetas (' + amaPct25 + '% prob. +2.5 · ' + amaPct35 + '% prob. +3.5).' + (p2H != null && p2A != null ? ' ' + m.H.n + ' ve 2+ amarillas en el ' + p2H + '% en casa y ' + m.A.n + ' en el ' + p2A + '% de visita.' : '') + refNote,
+        proofs: ['+2.5 Tarj: ' + amaPct25 + '%', '+3.5 Tarj: ' + amaPct35 + '%', refP3 != null ? 'Árbitros +2.5: ' + refP3 + '%' : ('Proy.: ' + expT.toFixed(1) + ' tarj')]
       });
     }
 

@@ -40,8 +40,8 @@ function partirCsv(l) {
   return o;
 }
 
-async function csv(codigo) {
-  const url = 'https://www.football-data.co.uk/mmz4281/' + CARPETA + '/' + codigo + '.csv';
+async function csv(codigo, carpeta = CARPETA) {
+  const url = 'https://www.football-data.co.uk/mmz4281/' + carpeta + '/' + codigo + '.csv';
   const r = await fetch(url);
   if (!r.ok) throw new Error('CSV ' + r.status + ' en ' + url);
   const lineas = (await r.text()).replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
@@ -145,6 +145,59 @@ function calcular(filas, equipos, sinPareja) {
   }
   const kpi = { c: K.c[1] ? +(K.c[0] / K.c[1]).toFixed(2) : null, t: K.t[1] ? +(K.t[0] / K.t[1]).toFixed(2) : null };
   return { stats, kpi };
+}
+
+function calcRefs(filas) {
+  const R = {};
+  for (const r of filas) {
+    const ref = (r.Referee || '').trim();
+    if (!ref) continue;
+    const hy = num(r.HY), ay = num(r.AY);
+    if (!Number.isFinite(hy) || !Number.isFinite(ay)) continue;
+    const hr = num(r.HR) || 0, ar = num(r.AR) || 0;
+    const y = hy + ay, tot = y + hr + ar;
+    const o = R[ref] || (R[ref] = { n: ref, pj: 0, y: 0, t: 0, p3: 0, p4: 0 });
+    o.pj++; o.y += y; o.t += tot;
+    if (y >= 3) o.p3++;
+    if (y >= 4) o.p4++;
+  }
+  return Object.values(R)
+    .filter((o) => o.pj >= 2)
+    .map((o) => ({
+      n: o.n, pj: o.pj,
+      y: +(o.y / o.pj).toFixed(2), t: +(o.t / o.pj).toFixed(2),
+      p3: Math.round((100 * o.p3) / o.pj), p4: Math.round((100 * o.p4) / o.pj)
+    }))
+    .sort((a, b) => b.y - a.y);
+}
+
+async function cargarH2H(csvCode, equipos) {
+  if (!csvCode) return [];
+  const prevCarp = [
+    String(YR - 1).slice(2) + String(YR).slice(2),
+    String(YR - 2).slice(2) + String(YR - 1).slice(2)
+  ];
+  const cache = {}, clave = (n) => (n in cache ? cache[n] : (cache[n] = (emparejar(n, equipos) || {}).key || null));
+  const out = [];
+  for (const c of prevCarp) {
+    try {
+      const filas = await csv(csvCode, c);
+      for (const r of filas) {
+        const gh = num(r.FTHG), ga = num(r.FTAG);
+        if (!Number.isFinite(gh) || !Number.isFinite(ga)) continue;
+        const kh = clave(r.HomeTeam), ka = clave(r.AwayTeam);
+        if (!kh || !ka) continue;
+        const hc = num(r.HC), ac = num(r.AC);
+        const hy = num(r.HY), ay = num(r.AY), hr = num(r.HR) || 0, ar = num(r.AR) || 0;
+        out.push([
+          r.Date || '', kh, ka, gh, ga,
+          Number.isFinite(hc) ? hc : null, Number.isFinite(ac) ? ac : null,
+          Number.isFinite(hy) ? hy + hr : null, Number.isFinite(ay) ? ay + ar : null
+        ]);
+      }
+    } catch (_) { /* ignora temporada si no existe */ }
+  }
+  return out;
 }
 
 const equipoLite = (t) => ({ shortName: t.shortName, name: t.name, crest: t.crest });
@@ -297,8 +350,10 @@ async function cargarEspn(slug, prevMatches, csvCode) {
   }
   if (!filas.length) filas = await espnFilasStats(slug, evs);
   const { stats, kpi } = filas.length ? calcular(filas, equipos, sinPareja) : statsDesdePartidos(ms);
+  const refs = filas.length ? calcRefs(filas) : [];
+  const h2h = await cargarH2H(csvCode, equipos);
   if (sinPareja.size) console.warn('  ⚠ Equipos sin pareja (' + slug + '):', [...sinPareja].join(', '));
-  return { standings: { season: { startDate: YR + '-09-01' }, standings: [{ table }] }, matches: { matches: ms }, scorers: null, stats, kpi };
+  return { standings: { season: { startDate: YR + '-09-01' }, standings: [{ table }] }, matches: { matches: ms }, scorers: null, stats, kpi, refs, h2h };
 }
 
 const HL_IDS = { CL: 2486, EL: 3337, ECL: 722432 };
@@ -478,16 +533,21 @@ async function cargarHighlightly(code, leagueId, hlCache) {
         homeTeam: equipoLite(m.homeTeam), awayTeam: equipoLite(m.awayTeam)
       }));
 
-      let stats = {}, kpi = {};
+      let stats = {}, kpi = {}, refs = [], h2h = [];
       const equipos = standings.standings[0].table.map((x) => ({
         key: x.team.shortName || x.team.name,
         cands: [norm(x.team.name), norm(x.team.shortName || '')].filter(Boolean)
       }));
       const sinPareja = new Set();
-      try { ({ stats, kpi } = calcular(await csv(csvCode), equipos, sinPareja)); } catch (e) { console.warn('  sin estadísticas de partido:', e.message); }
+      try {
+        const filas = await csv(csvCode);
+        ({ stats, kpi } = calcular(filas, equipos, sinPareja));
+        refs = calcRefs(filas);
+      } catch (e) { console.warn('  sin estadísticas de partido:', e.message); }
+      h2h = await cargarH2H(csvCode, equipos);
       if (sinPareja.size) console.warn('  ⚠ Equipos sin pareja (agrégalos a ALIAS):', [...sinPareja].join(', '));
 
-      out[code] = { standings, matches: { matches: msClean }, scorers, stats, kpi };
+      out[code] = { standings, matches: { matches: msClean }, scorers, stats, kpi, refs, h2h };
     } catch (e) {
       console.warn('  ✗ ' + code + ' falló en football-data.org (' + e.message + '). Usando respaldo ESPN + CSV ' + csvCode);
       try {
