@@ -217,7 +217,7 @@ html.light .hoy-dates button.on b,html.light .hoy-dates button.on small{color:#f
 .hoy-search:focus{outline:none;border-color:var(--em)}
 /* Barra de subnavegación estilo DashFut (5 pestañas) */
 .pm-subnav{background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
-.pm-subnav-in{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pm-subnav-in{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .pm-subnav a{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-weight:700;font-size:.9rem;transition:.15s;text-align:center;white-space:nowrap}
 .pm-subnav a:hover{border-color:var(--em);color:var(--em)}
 .pm-subnav a.on{background:#0a0a0b;border-color:#0a0a0b;color:#fff}
@@ -255,7 +255,7 @@ html:not(.light) .pm-btn-analista{background:var(--card);border-color:var(--em);
 .pm-fab-link{display:flex;flex-direction:column;padding:8px 10px;border-radius:10px;transition:.12s}
 .pm-fab-link:hover{background:var(--bg2)}
 .pm-fab-link b{font-size:.86rem;color:var(--tx)}.pm-fab-link small{font-size:.74rem;color:var(--mut)}
-@media(max-width:680px){.pm-subnav-in{grid-template-columns:repeat(5,minmax(88px,1fr));overflow-x:auto;padding-bottom:2px}.pm-subnav a{padding:9px 8px;font-size:.8rem}}
+@media(max-width:680px){.pm-subnav-in{grid-template-columns:repeat(6,minmax(108px,1fr));overflow-x:auto;padding-bottom:2px}.pm-subnav a{padding:9px 8px;font-size:.8rem}}
 </style>
 <link rel="stylesheet" href="apple.css">
 </head>
@@ -274,6 +274,7 @@ html:not(.light) .pm-btn-analista{background:var(--card);border-color:var(--em);
       <a class="pm-item" href="#equipos" role="menuitem"><span class="pm-flag">🛡️</span><span data-i18n="nav_teams">Equipos</span></a>
       <a class="pm-item" href="#rachas" role="menuitem"><span class="pm-flag">🔥</span><span data-i18n="nav_streaks">Rachas</span></a>
       <a class="pm-item" href="#radar" role="menuitem" style="color:#ef4444;font-weight:700"><span class="pm-flag">📡</span><span data-i18n="nav_radar">Radar</span></a>
+      <a class="pm-item" href="#predicciones" role="menuitem" style="color:#ef4444;font-weight:700"><span class="pm-flag">🎯</span><span data-i18n="nav_pred">Predicciones Top</span></a>
       <a class="pm-item" href="#herramientas" role="menuitem"><span class="pm-flag">🛠️</span><span data-i18n="nav_tools">Herramientas</span></a>
       <a class="pm-item" href="#planes" role="menuitem"><span class="pm-flag">⭐</span><span data-i18n="nav_plans">Planes</span></a>
       <a class="pm-item" href="#faq" role="menuitem"><span class="pm-flag">❓</span><span data-i18n="nav_faq">FAQ</span></a>
@@ -300,7 +301,7 @@ html:not(.light) .pm-btn-analista{background:var(--card);border-color:var(--em);
   </div>
   <a class="logo" href="#top" aria-label="PickMax"><img src="logo.jpg" alt="PickMax." class="pm-nav-logo"></a>
 </div>
-<ul id="pmTopLinks"><li><a href="#fixture" data-i18n="nav_fixture">Fixture</a></li><li><a href="#ligas" data-i18n="nav_leagues">Ligas</a></li><li><a href="#equipos" data-i18n="nav_teams">Equipos</a></li><li><a href="#rachas" data-i18n="nav_streaks">Rachas</a></li><li><a href="#radar" class="nav-radar" data-i18n="nav_radar">Radar</a></li><li><a href="#herramientas" data-i18n="nav_tools">Herramientas</a></li><li><a href="#planes" data-i18n="nav_plans">Planes</a></li></ul>
+<ul id="pmTopLinks"><li><a href="#fixture" data-i18n="nav_fixture">Fixture</a></li><li><a href="#ligas" data-i18n="nav_leagues">Ligas</a></li><li><a href="#equipos" data-i18n="nav_teams">Equipos</a></li><li><a href="#rachas" data-i18n="nav_streaks">Rachas</a></li><li><a href="#radar" class="nav-radar" data-i18n="nav_radar">Radar</a></li><li><a href="#predicciones" class="nav-radar" data-i18n="nav_pred">Predicciones Top</a></li><li><a href="#herramientas" data-i18n="nav_tools">Herramientas</a></li><li><a href="#planes" data-i18n="nav_plans">Planes</a></li></ul>
 <div class="nav-right">
   <button type="button" class="pm-prof-btn" id="pmProfBtn" aria-label="Mi perfil" title="Mi perfil">
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -315,7 +316,8 @@ html:not(.light) .pm-btn-analista{background:var(--card);border-color:var(--em);
       <a href="#ligas" data-subtab="ligas" data-i18n="nav_leagues">Ligas</a>
       <a href="#equipos" data-subtab="equipos" data-i18n="nav_teams">Equipos</a>
       <a href="#rachas" data-subtab="rachas" data-i18n="nav_streaks">Rachas</a>
-      <a href="#radar" data-subtab="radar" class="radar-pill" data-i18n="nav_radar">Radar</a>
+      <a href="#radar" data-subtab="radar" data-i18n="nav_radar">Radar</a>
+      <a href="#predicciones" data-subtab="predicciones" class="pred-pill" data-i18n="nav_pred">🎯 Predicciones Top</a>
     </div>
   </div>
 </div>
@@ -908,7 +910,7 @@ document.addEventListener('pmdata',ready);draw();if(window.PMD)ready();
 <script>
 (function(){
 var ids=['fixture','ligas','faq','planes'];
-var extIds=['equipos','rachas','rachas-jugadores','radar','herramientas'];
+var extIds=['equipos','rachas','rachas-jugadores','radar','predicciones','herramientas'];
 var hideAboutIds=ids.concat(extIds,['stats']);
 function sync(){
   var h=location.hash.slice(1);
@@ -955,11 +957,12 @@ sync();
 <script src="equipos.js"></script>
 <script src="herramientas.js"></script>
 <script src="partido.js"></script>
+<script src="predicciones.js"></script>
 <script>
 (function(){
   var I18N={
     es:{
-      nav_settings:'Ajustes',nav_fixture:'Fixture',nav_leagues:'Ligas',nav_teams:'Equipos',nav_stats:'Estadísticas',nav_streaks:'Rachas',nav_radar:'Radar',nav_tools:'Herramientas',nav_faq:'FAQ',nav_plans:'Planes',nav_cta:'Empezar gratis',
+      nav_settings:'Ajustes',nav_fixture:'Fixture',nav_leagues:'Ligas',nav_teams:'Equipos',nav_stats:'Estadísticas',nav_streaks:'Rachas',nav_radar:'Radar',nav_pred:'Predicciones Top',nav_tools:'Herramientas',nav_faq:'FAQ',nav_plans:'Planes',nav_cta:'Empezar gratis',
       menu_account:'Cuenta',menu_register:'Registrarse',menu_login:'Iniciar sesión',menu_language:'Idioma',menu_appearance:'Apariencia',theme_dark:'Modo nocturno',theme_light:'Modo claro',
       auth_name:'Nombre',auth_email:'Correo electrónico',auth_pass:'Contraseña',
       auth_ok_reg:'Cuenta registrada localmente para ',auth_ok_log:'Sesión iniciada como ',
@@ -981,7 +984,7 @@ sync();
       reg_all:'Todas',reg_sur:'Sudamérica',reg_eu:'Europa',reg_more:'+600 ligas →'
     },
     en:{
-      nav_settings:'Settings',nav_fixture:'Fixtures',nav_leagues:'Leagues',nav_teams:'Teams',nav_stats:'Stats',nav_streaks:'Streaks',nav_radar:'Radar',nav_tools:'Tools',nav_faq:'FAQ',nav_plans:'Plans',nav_cta:'Start free',
+      nav_settings:'Settings',nav_fixture:'Fixtures',nav_leagues:'Leagues',nav_teams:'Teams',nav_stats:'Stats',nav_streaks:'Streaks',nav_radar:'Radar',nav_pred:'Top Picks',nav_tools:'Tools',nav_faq:'FAQ',nav_plans:'Plans',nav_cta:'Start free',
       menu_account:'Account',menu_register:'Sign up',menu_login:'Log in',menu_language:'Language',menu_appearance:'Appearance',theme_dark:'Dark mode',theme_light:'Light mode',
       auth_name:'Name',auth_email:'Email',auth_pass:'Password',
       auth_ok_reg:'Account registered locally for ',auth_ok_log:'Signed in as ',
@@ -1003,7 +1006,7 @@ sync();
       reg_all:'All',reg_sur:'South America',reg_eu:'Europe',reg_more:'+600 leagues →'
     },
     pt:{
-      nav_settings:'Configurações',nav_fixture:'Jogos',nav_leagues:'Ligas',nav_teams:'Times',nav_stats:'Estatísticas',nav_streaks:'Sequências',nav_radar:'Radar',nav_tools:'Ferramentas',nav_faq:'FAQ',nav_plans:'Planos',nav_cta:'Começar grátis',
+      nav_settings:'Configurações',nav_fixture:'Jogos',nav_leagues:'Ligas',nav_teams:'Times',nav_stats:'Estatísticas',nav_streaks:'Sequências',nav_radar:'Radar',nav_pred:'Palpites Top',nav_tools:'Ferramentas',nav_faq:'FAQ',nav_plans:'Planos',nav_cta:'Começar grátis',
       menu_account:'Conta',menu_register:'Cadastrar-se',menu_login:'Entrar',menu_language:'Idioma',menu_appearance:'Aparência',theme_dark:'Modo noturno',theme_light:'Modo claro',
       auth_name:'Nome',auth_email:'E-mail',auth_pass:'Senha',
       auth_ok_reg:'Conta cadastrada localmente para ',auth_ok_log:'Sessão iniciada como ',
