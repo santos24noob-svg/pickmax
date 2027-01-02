@@ -20,8 +20,10 @@
 
   var state = {
     filter: 'all',
+    scope: 'match',
     day: null,
     signals: [],
+    indSignals: [],
     parlay: [],
     copied: false,
     loaded: false
@@ -42,7 +44,11 @@
     '.pt-hd p{color:var(--mut);margin:0 0 18px;font-size:.92rem}',
     '.pt-day-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;font-size:.82rem;color:var(--mut)}',
     '.pt-day-bar select{font:inherit;font-size:.82rem;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:6px 12px}',
-    '.pt-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}',
+    '.pt-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}',
+    '.pt-scope{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:16px}',
+    '.pt-scope button{font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;border:0;border-radius:8px;padding:7px 14px;background:transparent;color:var(--mut);transition:.15s}',
+    '.pt-scope button:hover{color:var(--tx)}',
+    '.pt-scope button.on{background:var(--em);color:#04150e}',
     '.pt-flt{font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--tx);transition:.15s}',
     '.pt-flt:hover{border-color:var(--em)}',
     '.pt-flt.on{background:#dc2626;border-color:#dc2626;color:#fff;box-shadow:0 4px 16px rgba(220,38,38,.32)}',
@@ -164,8 +170,8 @@
   }
 
   function generateSignals(P, targetDay) {
-    var out = [];
-    if (!P || !P.L || !targetDay) return out;
+    var out = [], indOut = [];
+    if (!P || !P.L || !targetDay) return { match: out, ind: indOut };
     Object.keys(LEAGUES).forEach(function (code) {
       var L = P.L[code];
       if (!L || !L.ms || !L.stats) return;
@@ -207,6 +213,39 @@
             justificacion: justificacion, chips: chips || [], alertas: alertas || []
           }));
         };
+        var pushInd = function (cat, mercado, teamName, oppName, isHomeTeam, myAvg, oppConc, proj, line, prob, unitLbl) {
+          var p = clampPct(prob);
+          var cond = isHomeTeam ? 'de local' : 'de visita';
+          var oppCond = isHomeTeam ? 'de visita' : 'de local';
+          var rkFav = rankInLeague(L, function (s) {
+            if (cat === 'goles') return s.g;
+            if (cat === 'remates') return isHomeTeam ? (s.sL != null ? s.sL : s.s) : (s.sV != null ? s.sV : s.s);
+            if (cat === 'tiros') return isHomeTeam ? (s.stL != null ? s.stL : s.st) : (s.stV != null ? s.stV : s.st);
+            if (cat === 'corners') return isHomeTeam ? (s.cL != null ? s.cL : s.c) : (s.cV != null ? s.cV : s.c);
+            return isHomeTeam ? (s.tL != null ? s.tL : s.t) : (s.tV != null ? s.tV : s.t);
+          }, teamName);
+          var rkCon = rankInLeague(L, function (s) {
+            if (cat === 'goles') return s.gc;
+            if (cat === 'remates') return isHomeTeam ? (s.saV != null ? s.saV : s.sa) : (s.saL != null ? s.saL : s.sa);
+            if (cat === 'tiros') return isHomeTeam ? (s.staV != null ? s.staV : s.sta) : (s.staL != null ? s.staL : s.sta);
+            if (cat === 'corners') return isHomeTeam ? (s.caV != null ? s.caV : s.ca) : (s.caL != null ? s.caL : s.ca);
+            return isHomeTeam ? (s.trV != null ? s.trV : s.tr) : (s.trL != null ? s.trL : s.tr);
+          }, oppName);
+          indOut.push(Object.assign({}, base, {
+            id: code + '|' + targetDay + '|' + m.H.n + '|' + m.A.n + '|ind|' + cat + '|' + teamName,
+            cat: cat, mercado: mercado + ' Indiv.', team: teamName,
+            linea: teamName + ' · Proy. ' + proj.toFixed(1) + ' ' + unitLbl + ' (+' + line.toFixed(1) + ')',
+            probabilidad: p, proyVal: +Number(proj).toFixed(2),
+            nivelConfianza: confLabel(p),
+            justificacion: teamName + ' promedia ' + myAvg.toFixed(1) + ' ' + unitLbl + '/p ' + cond + (rkFav ? ' (#' + rkFav + '°)' : '') + ' y ' + oppName + ' concede ' + oppConc.toFixed(1) + ' ' + oppCond + (rkCon ? ' (#' + rkCon + '° más concede)' : '') + '.',
+            chips: [
+              'Proy. ' + teamName + ': ' + proj.toFixed(1),
+              'Prom. ' + (isHomeTeam ? 'L' : 'V') + ': ' + myAvg.toFixed(1),
+              'Rival conc.: ' + oppConc.toFixed(1)
+            ],
+            alertas: alertsBase
+          }));
+        };
 
         var alertsBase = [];
         if ((sH.pj || 0) < 6 || (sA.pj || 0) < 6) alertsBase.push('Muestra corta en la temporada (' + (sH.pj || 0) + '/' + (sA.pj || 0) + ' PJ).');
@@ -236,56 +275,64 @@
             alertsBase, lamT);
         }
 
-        /* 2. Remates */
+        /* 2. Remates (total + individual del equipo que proyecta más) */
         if (sH.s != null && sA.s != null) {
           var rH_ = sH.sL != null ? sH.sL : sH.s, rA_ = sA.sV != null ? sA.sV : sA.s;
           var raH_ = sH.saL != null ? sH.saL : sH.sa, raA_ = sA.saV != null ? sA.saV : sA.sa;
           var fH_ = lgSa && raA_ != null ? Math.max(0.78, Math.min(1.25, raA_ / lgSa)) : 1;
           var fA_ = lgSa && raH_ != null ? Math.max(0.78, Math.min(1.25, raH_ / lgSa)) : 1;
-          var expS = rH_ * fH_ + rA_ * fA_;
+          var pSH = rH_ * fH_, pSA = rA_ * fA_, expS = pSH + pSA;
           var lineS = Math.max(15.5, Math.floor(expS - 3.5) + 0.5);
           var rkS = rankInLeague(L, function (s) { return s.sL != null ? s.sL : s.s; }, m.H.n);
+          var topSTm = pSH >= pSA ? (m.H.n + ' (' + pSH.toFixed(1) + ')') : (m.A.n + ' (' + pSA.toFixed(1) + ')');
           pushSig('remates', 'Remates', 'Proy. ' + expS.toFixed(1) + ' remates · +' + lineS.toFixed(1) + ' totales', poisGe(expS, Math.ceil(lineS)) * 100,
-            'Proyección ajustada por rival de ' + expS.toFixed(1) + ' remates entre los dos (' + (rH_ * fH_).toFixed(1) + ' ' + m.H.n + ' + ' + (rA_ * fA_).toFixed(1) + ' ' + m.A.n + ').',
-            ['Proy. total: ' + expS.toFixed(1) + ' rem', rkS ? m.H.n + ' #' + rkS + '° L' : ('Loc: ' + rH_.toFixed(1)), 'Conc. V: ' + (raA_ != null ? raA_.toFixed(1) : '-')],
+            'Proyección ajustada por rival de ' + expS.toFixed(1) + ' remates entre los dos (' + pSH.toFixed(1) + ' ' + m.H.n + ' + ' + pSA.toFixed(1) + ' ' + m.A.n + '). Más remates: ' + topSTm + '.',
+            ['Proy. total: ' + expS.toFixed(1) + ' rem', 'Más: ' + topSTm, 'Conc. V: ' + (raA_ != null ? raA_.toFixed(1) : '-')],
             alertsBase, expS);
+          if (pSH >= pSA) pushInd('remates', 'Remates', m.H.n, m.A.n, true, rH_, raA_ != null ? raA_ : rH_, pSH, Math.max(7.5, Math.floor(pSH - 2.2) + 0.5), poisGe(pSH, Math.ceil(Math.max(7.5, Math.floor(pSH - 2.2) + 0.5))) * 100, 'rem');
+          else pushInd('remates', 'Remates', m.A.n, m.H.n, false, rA_, raH_ != null ? raH_ : rA_, pSA, Math.max(7.5, Math.floor(pSA - 2.2) + 0.5), poisGe(pSA, Math.ceil(Math.max(7.5, Math.floor(pSA - 2.2) + 0.5))) * 100, 'rem');
         }
 
-        /* 2b. Tiros al Arco */
+        /* 2b. Tiros al Arco (total + individual) */
         if (sH.st != null && sA.st != null) {
           var stH_ = sH.stL != null ? sH.stL : sH.st, stA_ = sA.stV != null ? sA.stV : sA.st;
           var staH_ = sH.staL != null ? sH.staL : sH.sta, staA_ = sA.staV != null ? sA.staV : sA.sta;
           var sfH_ = lgSta && staA_ != null ? Math.max(0.78, Math.min(1.25, staA_ / lgSta)) : 1;
           var sfA_ = lgSta && staH_ != null ? Math.max(0.78, Math.min(1.25, staH_ / lgSta)) : 1;
-          var expSt = stH_ * sfH_ + stA_ * sfA_;
+          var pStH = stH_ * sfH_, pStA = stA_ * sfA_, expSt = pStH + pStA;
           var lineSt = Math.max(4.5, Math.floor(expSt - 1.8) + 0.5);
-          var rkSt = rankInLeague(L, function (s) { return s.stL != null ? s.stL : s.st; }, m.H.n);
+          var topStTm = pStH >= pStA ? (m.H.n + ' (' + pStH.toFixed(1) + ')') : (m.A.n + ' (' + pStA.toFixed(1) + ')');
           pushSig('tiros', 'Tiros al Arco', 'Proy. ' + expSt.toFixed(1) + ' al arco · +' + lineSt.toFixed(1) + ' totales', poisGe(expSt, Math.ceil(lineSt)) * 100,
-            'Proyección combinada de ' + expSt.toFixed(1) + ' tiros a puerta (' + (stH_ * sfH_).toFixed(1) + ' ' + m.H.n + ' + ' + (stA_ * sfA_).toFixed(1) + ' ' + m.A.n + ').',
-            ['Proy. total: ' + expSt.toFixed(1) + ' arco', rkSt ? m.H.n + ' #' + rkSt + '° L' : ('Loc: ' + stH_.toFixed(1)), 'Conc. V: ' + (staA_ != null ? staA_.toFixed(1) : '-')],
+            'Proyección combinada de ' + expSt.toFixed(1) + ' tiros a puerta (' + pStH.toFixed(1) + ' ' + m.H.n + ' + ' + pStA.toFixed(1) + ' ' + m.A.n + '). Más tiros: ' + topStTm + '.',
+            ['Proy. total: ' + expSt.toFixed(1) + ' arco', 'Más: ' + topStTm, 'Conc. V: ' + (staA_ != null ? staA_.toFixed(1) : '-')],
             alertsBase, expSt);
+          if (pStH >= pStA) pushInd('tiros', 'Tiros al Arco', m.H.n, m.A.n, true, stH_, staA_ != null ? staA_ : stH_, pStH, Math.max(2.5, Math.floor(pStH - 1.2) + 0.5), poisGe(pStH, Math.ceil(Math.max(2.5, Math.floor(pStH - 1.2) + 0.5))) * 100, 'arco');
+          else pushInd('tiros', 'Tiros al Arco', m.A.n, m.H.n, false, stA_, staH_ != null ? staH_ : stA_, pStA, Math.max(2.5, Math.floor(pStA - 1.2) + 0.5), poisGe(pStA, Math.ceil(Math.max(2.5, Math.floor(pStA - 1.2) + 0.5))) * 100, 'arco');
         }
 
-        /* 3. Córners */
+        /* 3. Córners (total + individual) */
         if (sH.c != null && sA.c != null) {
           var cH_ = sH.cL != null ? sH.cL : sH.c, cA_ = sA.cV != null ? sA.cV : sA.c;
           var caH_ = sH.caL != null ? sH.caL : sH.ca, caA_ = sA.caV != null ? sA.caV : sA.ca;
           var cfH = lgCa && caA_ != null ? Math.max(0.8, Math.min(1.25, caA_ / lgCa)) : 1;
           var cfA = lgCa && caH_ != null ? Math.max(0.8, Math.min(1.25, caH_ / lgCa)) : 1;
-          var expC = cH_ * cfH + cA_ * cfA;
+          var pCH = cH_ * cfH, pCA = cA_ * cfA, expC = pCH + pCA;
           var lineC = expC >= 10.6 ? 8.5 : (expC >= 9.0 ? 7.5 : 6.5);
-          var rkC = rankInLeague(L, function (s) { return s.cL != null ? s.cL : s.c; }, m.H.n);
+          var topCTm = pCH >= pCA ? (m.H.n + ' (' + pCH.toFixed(1) + ')') : (m.A.n + ' (' + pCA.toFixed(1) + ')');
           pushSig('corners', 'Córners', 'Proy. ' + expC.toFixed(1) + ' córn. · +' + lineC.toFixed(1) + ' totales', poisGe(expC, Math.ceil(lineC)) * 100,
-            'Cruces de banda favorables: se proyectan ' + expC.toFixed(1) + ' córners combinados (' + m.H.n + ' ' + cH_.toFixed(1) + ' en casa · ' + m.A.n + ' ' + cA_.toFixed(1) + ' fuera).',
-            ['Proy. total: ' + expC.toFixed(1) + ' córn.', rkC ? m.H.n + ' #' + rkC + '° L' : ('Loc: ' + cH_.toFixed(1)), 'Conc. V: ' + (caA_ != null ? caA_.toFixed(1) : '-')],
+            'Cruces de banda favorables: se proyectan ' + expC.toFixed(1) + ' córners combinados (' + pCH.toFixed(1) + ' ' + m.H.n + ' + ' + pCA.toFixed(1) + ' ' + m.A.n + '). Más córners: ' + topCTm + '.',
+            ['Proy. total: ' + expC.toFixed(1) + ' córn.', 'Más: ' + topCTm, 'Conc. V: ' + (caA_ != null ? caA_.toFixed(1) : '-')],
             alertsBase, expC);
+          if (pCH >= pCA) pushInd('corners', 'Córners', m.H.n, m.A.n, true, cH_, caA_ != null ? caA_ : cH_, pCH, Math.max(2.5, Math.floor(pCH - 1.2) + 0.5), poisGe(pCH, Math.ceil(Math.max(2.5, Math.floor(pCH - 1.2) + 0.5))) * 100, 'córn.');
+          else pushInd('corners', 'Córners', m.A.n, m.H.n, false, cA_, caH_ != null ? caH_ : cA_, pCA, Math.max(2.5, Math.floor(pCA - 1.2) + 0.5), poisGe(pCA, Math.ceil(Math.max(2.5, Math.floor(pCA - 1.2) + 0.5))) * 100, 'córn.');
         }
 
-        /* 4. Tarjetas */
+        /* 4. Tarjetas (total + individual) */
         if (sH.t != null && sA.t != null) {
           var tH_ = sH.tL != null ? sH.tL : sH.t, tA_ = sA.tV != null ? sA.tV : sA.t;
           var trH_ = sH.trL != null ? sH.trL : sH.tr, trA_ = sA.trV != null ? sA.trV : sA.tr;
-          var expT = ((tH_ + (trA_ || tH_)) + (tA_ + (trH_ || tA_))) / 2;
+          var pTH = (tH_ + (trA_ || tH_)) / 2, pTA = (tA_ + (trH_ || tA_)) / 2;
+          var expT = pTH + pTA;
           var alertsT = alertsBase.slice();
           var refChip = 'Sin dato árbitro';
           if (L.refs && L.refs.length) {
@@ -301,7 +348,13 @@
             'Proyección de ' + expT.toFixed(1) + ' tarjetas entre ambos (' + m.H.n + ' ' + tH_.toFixed(1) + '/p · ' + m.A.n + ' ' + tA_.toFixed(1) + '/p).',
             ['Proy. total: ' + expT.toFixed(1) + ' tarj.', refChip, '+2.5: ' + Math.round(poisGe(expT, 3) * 100) + '%'],
             alertsT, expT);
+          if (pTH >= pTA) pushInd('tarjetas', 'Tarjetas', m.H.n, m.A.n, true, tH_, trA_ != null ? trA_ : tH_, pTH, Math.max(0.5, Math.floor(pTH - 0.6) + 0.5), poisGe(pTH, Math.ceil(Math.max(0.5, Math.floor(pTH - 0.6) + 0.5))) * 100, 'tarj.');
+          else pushInd('tarjetas', 'Tarjetas', m.A.n, m.H.n, false, tA_, trH_ != null ? trH_ : tA_, pTA, Math.max(0.5, Math.floor(pTA - 0.6) + 0.5), poisGe(pTA, Math.ceil(Math.max(0.5, Math.floor(pTA - 0.6) + 0.5))) * 100, 'tarj.');
         }
+
+        /* Goles individual */
+        if (lamH >= lamA) pushInd('goles', 'Goles', m.H.n, m.A.n, true, gfH, gcA, lamH, lamH >= 1.8 ? 1.5 : 0.5, poisGe(lamH, lamH >= 1.8 ? 2 : 1) * 100, 'goles');
+        else pushInd('goles', 'Goles', m.A.n, m.H.n, false, gfA, gcH, lamA, lamA >= 1.8 ? 1.5 : 0.5, poisGe(lamA, lamA >= 1.8 ? 2 : 1) * 100, 'goles');
 
         /* 5. Ganadores (1X2 / Doble oportunidad) */
         var p1 = 0, px = 0, p2 = 0;
@@ -333,22 +386,29 @@
         }
       });
     });
-    return out.sort(function (a, b) { return b.probabilidad - a.probabilidad; });
+    return {
+      match: out.sort(function (a, b) { return b.probabilidad - a.probabilidad; }),
+      ind: indOut.sort(function (a, b) { return b.proyVal - a.proyVal || b.probabilidad - a.probabilidad; })
+    };
+  }
+
+  function activePool() {
+    return state.scope === 'ind' ? state.indSignals : state.signals;
   }
 
   function marketSorted(cat) {
-    var arr = state.signals.filter(function (x) { return x.cat === cat; });
+    var arr = activePool().filter(function (x) { return x.cat === cat; });
     if (cat === 'ganadores') return arr.slice().sort(function (a, b) { return b.probabilidad - a.probabilidad; });
     return arr.slice().sort(function (a, b) { return b.proyVal - a.proyVal || b.probabilidad - a.probabilidad; });
   }
 
   function filteredSignals() {
-    var s = state.signals;
+    var s = activePool();
     if (state.filter === 'all') {
-      var order = ['goles', 'remates', 'tiros', 'corners', 'tarjetas', 'ganadores'];
+      var order = state.scope === 'ind' ? ['goles', 'remates', 'tiros', 'corners', 'tarjetas'] : ['goles', 'remates', 'tiros', 'corners', 'tarjetas', 'ganadores'];
       return order.map(function (c) { return marketSorted(c)[0]; }).filter(Boolean);
     }
-    if (state.filter === 'confiables') return s.slice(0, 20);
+    if (state.filter === 'confiables') return s.slice().sort(function (a, b) { return b.probabilidad - a.probabilidad; }).slice(0, 20);
     return marketSorted(state.filter).slice(0, 20);
   }
 
@@ -447,11 +507,14 @@
     }
     var days = getAvailableDays(P);
     if (!state.day && days.length) state.day = days[0].d;
-    state.signals = generateSignals(P, state.day);
+    var gen = generateSignals(P, state.day);
+    state.signals = gen.match;
+    state.indSignals = gen.ind;
 
-    var counts = { all: 6, confiables: Math.min(20, state.signals.length) };
+    var pool = activePool();
+    var counts = { all: state.scope === 'ind' ? 5 : 6, confiables: Math.min(20, pool.length) };
     ['goles', 'remates', 'tiros', 'corners', 'tarjetas', 'ganadores'].forEach(function (c) {
-      counts[c] = Math.min(20, state.signals.filter(function (x) { return x.cat === c; }).length);
+      counts[c] = Math.min(20, pool.filter(function (x) { return x.cat === c; }).length);
     });
 
     var dayOpts = days.map(function (d) {
@@ -489,6 +552,10 @@
     }).join('') + '</div>'
       : '<div class="pt-empty">No hay señales disponibles para este filtro en la fecha seleccionada.</div>';
 
+    var scopeHtml = '<div class="pt-scope">' +
+      '<button type="button" data-ptscope="match" class="' + (state.scope === 'match' ? 'on' : '') + '">👥 Partido (Total)</button>' +
+      '<button type="button" data-ptscope="ind" class="' + (state.scope === 'ind' ? 'on' : '') + '">👤 Individual (Por Equipo)</button>' +
+    '</div>';
     var updTxt = P.t ? new Date(P.t).toLocaleString('es-PE', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' (Lima)' : 'N/D';
     wrap.innerHTML =
       '<div class="pt-hd">' +
@@ -496,9 +563,9 @@
         '<p>Los partidos del día con mayor respaldo estadístico (Ligas + Rachas + Radar) clasificados por mercado.</p>' +
       '</div>' +
       (days.length ? '<div class="pt-day-bar"><span>📅 Fecha analizada:</span><select id="ptDay">' + dayOpts + '</select><span>· Datos actualizados: <b>' + esc(updTxt) + '</b></span></div>' : '') +
-      fltHtml +
+      fltHtml + scopeHtml +
       '<div class="pt-layout">' +
-        '<div><h3 class="pt-sub-hd">' + esc(curMk.sub) + '</h3>' + renderTop5Summary(curMk.id, curMk.unit || '') + cardsHtml + '</div>' +
+        '<div><h3 class="pt-sub-hd">' + esc(curMk.sub) + (state.scope === 'ind' ? ' · INDIVIDUAL (EQUIPO QUE PROYECTA MÁS)' : '') + '</h3>' + renderTop5Summary(curMk.id, curMk.unit || '') + cardsHtml + '</div>' +
         renderSimulator() +
       '</div>' +
       '<p class="pt-disc">Nota: Las probabilidades y cuotas estimadas son proyecciones estadísticas basadas en datos históricos verificables. No constituyen asesoría financiera ni garantizan resultados futuros. Juega con responsabilidad (+18).</p>';
@@ -513,13 +580,16 @@
   sec.addEventListener('click', function (e) {
     var f = e.target.closest('[data-ptflt]');
     if (f) { state.filter = f.dataset.ptflt; render(); return; }
+    var sc = e.target.closest('[data-ptscope]');
+    if (sc) { state.scope = sc.dataset.ptscope; if (state.scope === 'ind' && state.filter === 'ganadores') state.filter = 'all'; render(); return; }
     var add = e.target.closest('[data-ptadd]');
     if (add) {
       var id = add.dataset.ptadd;
       var idx = state.parlay.findIndex(function (x) { return x.id === id; });
       if (idx !== -1) state.parlay.splice(idx, 1);
       else {
-        var sig = state.signals.filter(function (x) { return x.id === id; })[0];
+        var allP = state.signals.concat(state.indSignals);
+        var sig = allP.filter(function (x) { return x.id === id; })[0];
         if (sig) state.parlay.push(sig);
       }
       saveParlay(); state.copied = false; render(); return;
