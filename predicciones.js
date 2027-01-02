@@ -8,12 +8,13 @@
   };
   var MARKETS = [
     { id: 'all', lbl: 'Todo', ico: '🔥', sub: 'LO MEJOR DE CADA MERCADO · #1 POR CATEGORÍA' },
-    { id: 'goles', lbl: 'Top Goles', ico: '⚽', sub: 'RANKING TOP GOLES · MAYOR PROBABILIDAD DE OVER / AMBOS ANOTAN' },
-    { id: 'remates', lbl: 'Top Remates', ico: '🎯', sub: 'RANKING TOP REMATES · VOLUMEN Y TIROS AL ARCO PROYECTADOS' },
-    { id: 'corners', lbl: 'Top Córners', ico: '🚩', sub: 'RANKING TOP CÓRNERS · PROYECCIÓN LOCAL/VISITA Y CONCESIONES' },
-    { id: 'tarjetas', lbl: 'Top Tarjetas', ico: '🟨', sub: 'RANKING TOP TARJETAS · FRICCIÓN, AMARILLAS Y ÁRBITROS' },
-    { id: 'ganadores', lbl: 'Top Ganadores', ico: '🏆', sub: 'RANKING TOP GANADORES · 1X2 Y DOBLE OPORTUNIDAD' },
-    { id: 'confiables', lbl: 'Más confiables', ico: '🛡️', sub: 'MÁXIMA CONFIANZA GLOBAL · TODOS LOS MERCADOS COMBINADOS' }
+    { id: 'goles', lbl: 'Top Goles', ico: '⚽', sub: 'RANKING TOP 20 GOLES · MAYOR PROYECCIÓN COMBINADA', unit: 'goles' },
+    { id: 'remates', lbl: 'Top Remates', ico: '🎯', sub: 'RANKING TOP 20 REMATES · MÁS REMATES PROYECTADOS ENTRE LOS DOS', unit: 'rem' },
+    { id: 'tiros', lbl: 'Top Tiros al Arco', ico: '🥅', sub: 'RANKING TOP 20 TIROS AL ARCO · MÁS DISPAROS A PUERTA PROYECTADOS', unit: 'arco' },
+    { id: 'corners', lbl: 'Top Córners', ico: '🚩', sub: 'RANKING TOP 20 CÓRNERS · MÁS CÓRNERS PROYECTADOS ENTRE LOS DOS', unit: 'córn.' },
+    { id: 'tarjetas', lbl: 'Top Tarjetas', ico: '🟨', sub: 'RANKING TOP 20 TARJETAS · MÁS TARJETAS Y AMARILLAS PROYECTADAS', unit: 'tarj.' },
+    { id: 'ganadores', lbl: 'Top Ganadores', ico: '🏆', sub: 'RANKING TOP 20 GANADORES · MAYOR PROBABILIDAD 1X2 / DOBLE OPORTUNIDAD', unit: '%' },
+    { id: 'confiables', lbl: 'Más confiables', ico: '🛡️', sub: 'TOP 20 MÁXIMA CONFIANZA GLOBAL · TODOS LOS MERCADOS', unit: '%' }
   ];
   var ST_MAP = { SCHEDULED: 'Programado', TIMED: 'Programado', IN_PLAY: 'En vivo', PAUSED: 'Descanso', FINISHED: 'Finalizado' };
 
@@ -101,6 +102,16 @@
     '.pt-clear:hover{color:var(--tx);border-color:var(--em)}',
     '.pt-disc{margin-top:18px;font-size:.76rem;color:var(--mut);line-height:1.45;border-top:1px solid var(--line);padding-top:12px}',
     '.pt-empty{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 20px;text-align:center;color:var(--mut)}',
+    '.pt-top5-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}',
+    '.pt-top5{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}',
+    '.pt-top5 h4{margin:0 0 8px;font-size:.76rem;font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--em)}',
+    '.pt-top5.lo h4{color:#ef4444}',
+    '.pt-t5-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:.78rem}',
+    '.pt-t5-row:last-child{border-bottom:0}',
+    '.pt-t5-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx)}',
+    '.pt-t5-row b{font-family:ui-monospace,Consolas,monospace;color:var(--em);flex-shrink:0}',
+    '.pt-top5.lo .pt-t5-row b{color:#ef4444}',
+    '@media(max-width:740px){.pt-top5-grid{grid-template-columns:1fr}}',
     '@media(max-width:1020px){.pt-layout{grid-template-columns:1fr}.pt-side{position:static}}',
     '@media(max-width:740px){.pt-card-body{grid-template-columns:1fr;gap:12px}.pt-add{width:100%}}'
   ].join('\n');
@@ -164,6 +175,10 @@
         var a = Object.keys(L.stats).map(function (k) { return L.stats[k].sa; }).filter(function (v) { return v != null; });
         return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null;
       })();
+      var lgSta = (function () {
+        var a = Object.keys(L.stats).map(function (k) { return L.stats[k].sta; }).filter(function (v) { return v != null; });
+        return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null;
+      })();
       var lgCa = (function () {
         var a = Object.keys(L.stats).map(function (k) { return L.stats[k].ca; }).filter(function (v) { return v != null; });
         return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null;
@@ -182,12 +197,13 @@
           hora: hr, fecha: targetDay, estado: ST_MAP[m.s] || m.s || 'Programado',
           formaLocal: fH, formaVisita: fA
         };
-        var pushSig = function (cat, mercado, linea, prob, justificacion, chips, alertas) {
+        var pushSig = function (cat, mercado, linea, prob, justificacion, chips, alertas, proyVal) {
           var p = clampPct(prob);
           out.push(Object.assign({}, base, {
             id: code + '|' + targetDay + '|' + m.H.n + '|' + m.A.n + '|' + cat,
             cat: cat, mercado: mercado, linea: linea,
-            probabilidad: p, nivelConfianza: confLabel(p),
+            probabilidad: p, proyVal: proyVal != null ? +Number(proyVal).toFixed(2) : p,
+            nivelConfianza: confLabel(p),
             justificacion: justificacion, chips: chips || [], alertas: alertas || []
           }));
         };
@@ -207,17 +223,17 @@
           pushSig('goles', 'Goles', 'Más de 2.5 goles totales', bO25,
             m.H.n + ' y ' + m.A.n + ' promedian ' + lamT.toFixed(2) + ' goles esperados combinados. Over 2.5 en ' + (sH.o25 != null ? sH.o25 + '%' : '-') + ' / ' + (sA.o25 != null ? sA.o25 + '%' : '-') + ' esta temporada.',
             ['xG comb.: ' + lamT.toFixed(2), m.H.n + ' +2.5: ' + (sH.o25 != null ? sH.o25 + '%' : '-'), m.A.n + ' conc.: ' + gcA.toFixed(2) + '/p'],
-            alertsBase);
+            alertsBase, lamT);
         } else if (bBt >= 55) {
           pushSig('goles', 'Goles', 'Ambos Equipos Anotan: SÍ', bBt,
             'Tendencia ofensiva bilateral: ' + m.H.n + ' anota ' + gfH.toFixed(2) + '/p y ' + m.A.n + ' ' + gfA.toFixed(2) + '/p con BTTS histórico combinado de ' + Math.round(histBt) + '%.',
             ['BTTS comb.: ' + Math.round(histBt) + '%', m.H.n + ': ' + gfH.toFixed(2) + ' GF/p', m.A.n + ': ' + gfA.toFixed(2) + ' GF/p'],
-            alertsBase);
+            alertsBase, lamT);
         } else {
           pushSig('goles', 'Goles', 'Más de 1.5 goles totales', poisGe(lamT, 2) * 100,
             'Línea conservadora respaldada por ' + lamT.toFixed(2) + ' goles esperados combinados entre ambos equipos.',
             ['xG comb.: ' + lamT.toFixed(2), m.H.n + ': ' + gfH.toFixed(2) + ' GF/p', m.A.n + ': ' + gfA.toFixed(2) + ' GF/p'],
-            alertsBase);
+            alertsBase, lamT);
         }
 
         /* 2. Remates */
@@ -229,10 +245,25 @@
           var expS = rH_ * fH_ + rA_ * fA_;
           var lineS = Math.max(15.5, Math.floor(expS - 3.5) + 0.5);
           var rkS = rankInLeague(L, function (s) { return s.sL != null ? s.sL : s.s; }, m.H.n);
-          pushSig('remates', 'Remates', 'Más de ' + lineS.toFixed(1) + ' remates totales', poisGe(expS, Math.ceil(lineS)) * 100,
-            'Proyección ajustada por rival de ' + expS.toFixed(1) + ' remates (' + m.H.n + ' ' + rH_.toFixed(1) + ' en casa · ' + m.A.n + ' ' + rA_.toFixed(1) + ' de visita).',
-            ['Proy.: ' + expS.toFixed(1) + ' rem', rkS ? m.H.n + ' #' + rkS + '° L' : ('Loc: ' + rH_.toFixed(1)), 'Conc. V: ' + (raA_ != null ? raA_.toFixed(1) : '-')],
-            alertsBase);
+          pushSig('remates', 'Remates', 'Proy. ' + expS.toFixed(1) + ' remates · +' + lineS.toFixed(1) + ' totales', poisGe(expS, Math.ceil(lineS)) * 100,
+            'Proyección ajustada por rival de ' + expS.toFixed(1) + ' remates entre los dos (' + (rH_ * fH_).toFixed(1) + ' ' + m.H.n + ' + ' + (rA_ * fA_).toFixed(1) + ' ' + m.A.n + ').',
+            ['Proy. total: ' + expS.toFixed(1) + ' rem', rkS ? m.H.n + ' #' + rkS + '° L' : ('Loc: ' + rH_.toFixed(1)), 'Conc. V: ' + (raA_ != null ? raA_.toFixed(1) : '-')],
+            alertsBase, expS);
+        }
+
+        /* 2b. Tiros al Arco */
+        if (sH.st != null && sA.st != null) {
+          var stH_ = sH.stL != null ? sH.stL : sH.st, stA_ = sA.stV != null ? sA.stV : sA.st;
+          var staH_ = sH.staL != null ? sH.staL : sH.sta, staA_ = sA.staV != null ? sA.staV : sA.sta;
+          var sfH_ = lgSta && staA_ != null ? Math.max(0.78, Math.min(1.25, staA_ / lgSta)) : 1;
+          var sfA_ = lgSta && staH_ != null ? Math.max(0.78, Math.min(1.25, staH_ / lgSta)) : 1;
+          var expSt = stH_ * sfH_ + stA_ * sfA_;
+          var lineSt = Math.max(4.5, Math.floor(expSt - 1.8) + 0.5);
+          var rkSt = rankInLeague(L, function (s) { return s.stL != null ? s.stL : s.st; }, m.H.n);
+          pushSig('tiros', 'Tiros al Arco', 'Proy. ' + expSt.toFixed(1) + ' al arco · +' + lineSt.toFixed(1) + ' totales', poisGe(expSt, Math.ceil(lineSt)) * 100,
+            'Proyección combinada de ' + expSt.toFixed(1) + ' tiros a puerta (' + (stH_ * sfH_).toFixed(1) + ' ' + m.H.n + ' + ' + (stA_ * sfA_).toFixed(1) + ' ' + m.A.n + ').',
+            ['Proy. total: ' + expSt.toFixed(1) + ' arco', rkSt ? m.H.n + ' #' + rkSt + '° L' : ('Loc: ' + stH_.toFixed(1)), 'Conc. V: ' + (staA_ != null ? staA_.toFixed(1) : '-')],
+            alertsBase, expSt);
         }
 
         /* 3. Córners */
@@ -244,10 +275,10 @@
           var expC = cH_ * cfH + cA_ * cfA;
           var lineC = expC >= 10.6 ? 8.5 : (expC >= 9.0 ? 7.5 : 6.5);
           var rkC = rankInLeague(L, function (s) { return s.cL != null ? s.cL : s.c; }, m.H.n);
-          pushSig('corners', 'Córners', 'Más de ' + lineC.toFixed(1) + ' córners totales', poisGe(expC, Math.ceil(lineC)) * 100,
+          pushSig('corners', 'Córners', 'Proy. ' + expC.toFixed(1) + ' córn. · +' + lineC.toFixed(1) + ' totales', poisGe(expC, Math.ceil(lineC)) * 100,
             'Cruces de banda favorables: se proyectan ' + expC.toFixed(1) + ' córners combinados (' + m.H.n + ' ' + cH_.toFixed(1) + ' en casa · ' + m.A.n + ' ' + cA_.toFixed(1) + ' fuera).',
-            ['Proy.: ' + expC.toFixed(1) + ' córn.', rkC ? m.H.n + ' #' + rkC + '° L' : ('Loc: ' + cH_.toFixed(1)), 'Conc. V: ' + (caA_ != null ? caA_.toFixed(1) : '-')],
-            alertsBase);
+            ['Proy. total: ' + expC.toFixed(1) + ' córn.', rkC ? m.H.n + ' #' + rkC + '° L' : ('Loc: ' + cH_.toFixed(1)), 'Conc. V: ' + (caA_ != null ? caA_.toFixed(1) : '-')],
+            alertsBase, expC);
         }
 
         /* 4. Tarjetas */
@@ -266,10 +297,10 @@
             alertsT.push('Esta liga no incluye datos públicos de árbitro.');
           }
           var lineT = expT >= 4.7 ? 3.5 : (expT >= 3.5 ? 2.5 : 1.5);
-          pushSig('tarjetas', 'Tarjetas', 'Más de ' + lineT.toFixed(1) + ' tarjetas totales', poisGe(expT, Math.ceil(lineT)) * 100,
+          pushSig('tarjetas', 'Tarjetas', 'Proy. ' + expT.toFixed(1) + ' tarj. · +' + lineT.toFixed(1) + ' totales', poisGe(expT, Math.ceil(lineT)) * 100,
             'Proyección de ' + expT.toFixed(1) + ' tarjetas entre ambos (' + m.H.n + ' ' + tH_.toFixed(1) + '/p · ' + m.A.n + ' ' + tA_.toFixed(1) + '/p).',
-            ['Proy.: ' + expT.toFixed(1) + ' tarj.', refChip, '+2.5: ' + Math.round(poisGe(expT, 3) * 100) + '%'],
-            alertsT);
+            ['Proy. total: ' + expT.toFixed(1) + ' tarj.', refChip, '+2.5: ' + Math.round(poisGe(expT, 3) * 100) + '%'],
+            alertsT, expT);
         }
 
         /* 5. Ganadores (1X2 / Doble oportunidad) */
@@ -305,14 +336,38 @@
     return out.sort(function (a, b) { return b.probabilidad - a.probabilidad; });
   }
 
+  function marketSorted(cat) {
+    var arr = state.signals.filter(function (x) { return x.cat === cat; });
+    if (cat === 'ganadores') return arr.slice().sort(function (a, b) { return b.probabilidad - a.probabilidad; });
+    return arr.slice().sort(function (a, b) { return b.proyVal - a.proyVal || b.probabilidad - a.probabilidad; });
+  }
+
   function filteredSignals() {
     var s = state.signals;
     if (state.filter === 'all') {
-      var order = ['goles', 'remates', 'corners', 'tarjetas', 'ganadores'];
-      return order.map(function (c) { return s.filter(function (x) { return x.cat === c; })[0]; }).filter(Boolean);
+      var order = ['goles', 'remates', 'tiros', 'corners', 'tarjetas', 'ganadores'];
+      return order.map(function (c) { return marketSorted(c)[0]; }).filter(Boolean);
     }
-    if (state.filter === 'confiables') return s.slice(0, 15);
-    return s.filter(function (x) { return x.cat === state.filter; }).slice(0, 15);
+    if (state.filter === 'confiables') return s.slice(0, 20);
+    return marketSorted(state.filter).slice(0, 20);
+  }
+
+  function renderTop5Summary(cat, unit) {
+    if (cat === 'all' || cat === 'confiables') return '';
+    var sorted = marketSorted(cat);
+    if (sorted.length < 2) return '';
+    var hi = sorted.slice(0, 5);
+    var lo = sorted.slice(-5).reverse();
+    var fmt = function (x) { return cat === 'ganadores' ? (x.probabilidad + '%') : (x.proyVal.toFixed(1) + ' ' + unit); };
+    var listHtml = function (arr) {
+      return arr.map(function (x, i) {
+        return '<div class="pt-t5-row"><span><b>' + (i + 1) + '.</b> ' + esc(x.partido) + '</span><b>' + fmt(x) + '</b></div>';
+      }).join('');
+    };
+    return '<div class="pt-top5-grid">' +
+      '<div class="pt-top5"><h4>▲ Top 5 que hacen MÁS</h4>' + listHtml(hi) + '</div>' +
+      '<div class="pt-top5 lo"><h4>▼ Top 5 que hacen MENOS</h4>' + listHtml(lo) + '</div>' +
+    '</div>';
   }
 
   function formHtml(arr) {
@@ -394,9 +449,9 @@
     if (!state.day && days.length) state.day = days[0].d;
     state.signals = generateSignals(P, state.day);
 
-    var counts = { all: 5, confiables: Math.min(15, state.signals.length) };
-    ['goles', 'remates', 'corners', 'tarjetas', 'ganadores'].forEach(function (c) {
-      counts[c] = Math.min(15, state.signals.filter(function (x) { return x.cat === c; }).length);
+    var counts = { all: 6, confiables: Math.min(20, state.signals.length) };
+    ['goles', 'remates', 'tiros', 'corners', 'tarjetas', 'ganadores'].forEach(function (c) {
+      counts[c] = Math.min(20, state.signals.filter(function (x) { return x.cat === c; }).length);
     });
 
     var dayOpts = days.map(function (d) {
@@ -443,7 +498,7 @@
       (days.length ? '<div class="pt-day-bar"><span>📅 Fecha analizada:</span><select id="ptDay">' + dayOpts + '</select><span>· Datos actualizados: <b>' + esc(updTxt) + '</b></span></div>' : '') +
       fltHtml +
       '<div class="pt-layout">' +
-        '<div><h3 class="pt-sub-hd">' + esc(curMk.sub) + '</h3>' + cardsHtml + '</div>' +
+        '<div><h3 class="pt-sub-hd">' + esc(curMk.sub) + '</h3>' + renderTop5Summary(curMk.id, curMk.unit || '') + cardsHtml + '</div>' +
         renderSimulator() +
       '</div>' +
       '<p class="pt-disc">Nota: Las probabilidades y cuotas estimadas son proyecciones estadísticas basadas en datos históricos verificables. No constituyen asesoría financiera ni garantizan resultados futuros. Juega con responsabilidad (+18).</p>';
